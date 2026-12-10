@@ -47,17 +47,20 @@ export const SystemImpactSchema = z.object({
 });
 export type SystemImpact = z.infer<typeof SystemImpactSchema>;
 
+const BoundedLine = z.string().trim().min(1).max(240);
+const BoundedProse = z.string().trim().min(1).max(900);
+
 export const GeminiExplanationSchema = z.object({
-  headline: z.string(),
-  plainSummary: z.string(),
-  forecastContext: z.string(),
-  whatThisDoesNotMean: z.array(z.string()),
-  recommendedActions: z.array(z.string()),
+  headline: BoundedLine,
+  plainSummary: BoundedProse,
+  forecastContext: BoundedProse,
+  whatThisDoesNotMean: z.array(BoundedLine).max(6),
+  recommendedActions: z.array(BoundedLine).max(6),
   systemGuidance: z.object({
-    hf_radio: z.string(),
-    gps_navigation: z.string(),
-    satellites: z.string(),
-    power_grids: z.string(),
+    hf_radio: BoundedProse,
+    gps_navigation: BoundedProse,
+    satellites: BoundedProse,
+    power_grids: BoundedProse,
   }),
 });
 export type GeminiExplanation = z.infer<typeof GeminiExplanationSchema>;

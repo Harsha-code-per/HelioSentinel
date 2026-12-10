@@ -57,19 +57,25 @@ describe('GeminiAlertExplainer', () => {
     expect(generateContentMock).toHaveBeenCalledTimes(1);
     const firstCall = generateContentMock.mock.calls[0]?.[0] as {
       model: string;
-      config: { temperature: number; responseMimeType: string };
+      config: { temperature: number; responseMimeType: string; systemInstruction: string };
     };
     expect(firstCall.model).toBe('gemini-3.5-flash-lite');
     expect(firstCall.config.temperature).toBe(0.2);
     expect(firstCall.config.responseMimeType).toBe('application/json');
+    expect(firstCall.config.systemInstruction).toContain('<untrusted_bulletin>');
     expect(Type.OBJECT).toBe('OBJECT');
   });
 
-  it('falls back across model chain and rejects malformed or schema-invalid outputs', async () => {
+  it('rejects alarmist overclaims and falls back across model chain', async () => {
+    const alarmistJson = JSON.stringify({
+      ...JSON.parse(VALID_JSON),
+      plainSummary: 'This storm will cause guaranteed blackout across the city.',
+    });
     const runner: GenAiRunner = {
       generateJson(model) {
         if (model === 'bad-empty') return Promise.resolve('');
         if (model === 'bad-json') return Promise.resolve('{not json');
+        if (model === 'bad-alarmist') return Promise.resolve(alarmistJson);
         if (model === 'bad-schema')
           return Promise.resolve(JSON.stringify({ headline: 'missing fields' }));
         return Promise.resolve(VALID_JSON);
@@ -77,7 +83,7 @@ describe('GeminiAlertExplainer', () => {
     };
     const explainer = new GeminiAlertExplainer(
       'key',
-      ['bad-empty', 'bad-json', 'bad-schema', 'gemini-3.5-flash'],
+      ['bad-empty', 'bad-json', 'bad-alarmist', 'bad-schema', 'gemini-3.5-flash'],
       runner,
     );
     const result = await explainer.explain(BASE_REQ, BASE_CTX);

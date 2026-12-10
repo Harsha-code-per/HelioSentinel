@@ -166,10 +166,11 @@ export function StatusPanel({
           <span className="badge badge-neutral">{copy.forecastBadge}</span>{' '}
           <span className="field-hint">
             {snapshot.forecastDays
-              .map(
-                (d) =>
-                  `${d.dateStamp}: G${String(d.g.scale)} · ${copy.rMinorLabel} ${String(d.r.minorProb ?? 0)}%`,
-              )
+              .map((d) => {
+                const prob =
+                  d.r.minorProb === null ? copy.unavailableLabel : `${String(d.r.minorProb)}%`;
+                return `${d.dateStamp}: G${String(d.g.scale)} · ${copy.rMinorLabel} ${prob}`;
+              })
               .join('  |  ')}
           </span>
         </div>

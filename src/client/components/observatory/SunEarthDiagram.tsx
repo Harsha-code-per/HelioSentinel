@@ -3,7 +3,7 @@
  * Visualizes how solar flares and CMEs interact with Earth's magnetic shield and technology.
  * @see PROBLEM_ALIGNMENT.md
  */
-import { useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { SUN_EARTH_STAGES, type SunEarthStage } from '../../../shared/constants/learning.js';
 import type { Language } from '../../../shared/constants/space-weather.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
@@ -90,13 +90,18 @@ function StageTabList({
   readonly onSelect: (index: number) => void;
 }): ReactElement {
   const { copy } = useLanguage();
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
     if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      onSelect((index + 1) % SUN_EARTH_STAGES.length);
+      nextIndex = (index + 1) % SUN_EARTH_STAGES.length;
     } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + SUN_EARTH_STAGES.length) % SUN_EARTH_STAGES.length;
+    }
+    if (nextIndex !== null) {
       event.preventDefault();
-      onSelect((index - 1 + SUN_EARTH_STAGES.length) % SUN_EARTH_STAGES.length);
+      onSelect(nextIndex);
+      tabRefs.current[nextIndex]?.focus();
     }
   };
 
@@ -105,6 +110,9 @@ function StageTabList({
       {SUN_EARTH_STAGES.map((item, idx) => (
         <button
           key={item.id}
+          ref={(el) => {
+            tabRefs.current[idx] = el;
+          }}
           id={`stage-tab-${item.id}`}
           type="button"
           role="tab"

@@ -17,6 +17,15 @@ import { logger } from './lib/logger.js';
 import { GeminiAlertExplainer } from './services/gemini-explainer.js';
 
 function mountStaticClient(app: Hono, clientDir: string): void {
+  let cachedIndexHtml: string | null = null;
+  try {
+    cachedIndexHtml = readFileSync(resolve(process.cwd(), clientDir, 'index.html'), 'utf8');
+  } catch (error) {
+    logger.warn('Built client index.html not found; API-only mode', {
+      reason: error instanceof Error ? error.message : 'missing_dist',
+    });
+  }
+
   app.use('/assets/*', async (context, next) => {
     await next();
     context.header('Cache-Control', 'public, max-age=31536000, immutable');
@@ -25,15 +34,10 @@ function mountStaticClient(app: Hono, clientDir: string): void {
   app.use('/*', serveStatic({ root: `./${clientDir}` }));
 
   app.get('*', (context) => {
-    try {
-      const html = readFileSync(resolve(process.cwd(), clientDir, 'index.html'), 'utf8');
-      return context.html(html);
-    } catch (error) {
-      logger.warn('Built client index.html not found; API-only mode', {
-        reason: error instanceof Error ? error.message : 'missing_dist',
-      });
-      return context.text('HelioSentinel API is running. Build client assets with npm run build.');
+    if (cachedIndexHtml !== null) {
+      return context.html(cachedIndexHtml);
     }
+    return context.text('HelioSentinel API is running. Build client assets with npm run build.');
   });
 }
 

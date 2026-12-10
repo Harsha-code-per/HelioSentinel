@@ -4,7 +4,7 @@
  * @see ACCESSIBILITY.md
  */
 import { Check, Copy } from 'lucide-react';
-import { useEffect, useState, type ReactElement, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type { ImpactLevel } from '../../../shared/constants/space-weather.js';
 import type { AlertAnalysisResponse } from '../../../shared/schemas/alert-analysis.js';
 import type { UiCopy } from '../../config/labels.js';
@@ -30,13 +30,15 @@ function resolveCopyLabel(copyState: 'idle' | 'copied' | 'failed', copy: UiCopy)
   return copy.copySummary;
 }
 
-function ResultHeader({ result, headingRef, onReset }: ResultPanelProps): ReactElement {
-  const { copy } = useLanguage();
+function useClipboardCopy(result: AlertAnalysisResponse) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const sourceLabel =
-    result.provenance.explanationSource === 'gemini'
-      ? `Gemini (${result.provenance.modelUsed ?? 'model'})`
-      : copy.sourceDeterministic;
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleCopy = async () => {
     const text = `${result.headline}\n${result.plainSummary}\n(${result.provenance.disclaimer})`;
@@ -47,10 +49,22 @@ function ResultHeader({ result, headingRef, onReset }: ResultPanelProps): ReactE
       logClientWarn('Clipboard write permission denied or unavailable', error);
       setCopyState('failed');
     }
-    window.setTimeout(() => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
       setCopyState('idle');
     }, 2000);
   };
+
+  return { copyState, handleCopy };
+}
+
+function ResultHeader({ result, headingRef, onReset }: ResultPanelProps): ReactElement {
+  const { copy } = useLanguage();
+  const { copyState, handleCopy } = useClipboardCopy(result);
+  const sourceLabel =
+    result.provenance.explanationSource === 'gemini'
+      ? `Gemini (${result.provenance.modelUsed ?? 'model'})`
+      : copy.sourceDeterministic;
 
   return (
     <div className="panel-header">

@@ -65,25 +65,42 @@ interface RawFeedBundle {
   readonly alerts: ReturnType<typeof parseNoaaAlerts>;
 }
 
-function buildSnapshotFromFeeds(bundle: RawFeedBundle): SpaceWeatherSnapshot {
+function extractAuxiliaryMetrics(bundle: RawFeedBundle) {
   const wind = firstObject(bundle.windRaw);
   const mag = firstObject(bundle.magRaw);
   const flare = firstObject(bundle.flareRaw);
+  const solarWindSpeedKms = bundle.windRaw === null ? null : optionalNonNegative(wind.proton_speed);
+  const bzGsmNt = bundle.magRaw === null ? null : optionalSigned(mag.bz_gsm);
+  const btNt = bundle.magRaw === null ? null : optionalNonNegative(mag.bt);
+  const latestKp = bundle.kpTimeline.at(-1)?.kp ?? null;
+  const flareMissing = bundle.flareRaw === null || typeof flare.current_class !== 'string';
+  return { wind, mag, flare, solarWindSpeedKms, bzGsmNt, btNt, latestKp, flareMissing };
+}
+
+function buildSnapshotFromFeeds(bundle: RawFeedBundle): SpaceWeatherSnapshot {
+  const metrics = extractAuxiliaryMetrics(bundle);
   return {
     observedAtUtc: bundle.scales.observedAtUtc,
-    solarWindSpeedKms: bundle.windRaw === null ? null : optionalNonNegative(wind.proton_speed),
-    bzGsmNt: bundle.magRaw === null ? null : optionalSigned(mag.bz_gsm),
-    btNt: bundle.magRaw === null ? null : optionalNonNegative(mag.bt),
-    latestFlareClass: resolveFlareField(flare.current_class, bundle.flareRaw === null),
-    latestFlareMaxClass: resolveFlareField(flare.max_class, bundle.flareRaw === null),
+    solarWindSpeedKms: metrics.solarWindSpeedKms,
+    bzGsmNt: metrics.bzGsmNt,
+    btNt: metrics.btNt,
+    latestFlareClass: resolveFlareField(metrics.flare.current_class, metrics.flareMissing),
+    latestFlareMaxClass: resolveFlareField(metrics.flare.max_class, metrics.flareMissing),
     latestFlareTimeUtc:
-      typeof flare.time_tag === 'string' ? flare.time_tag : bundle.scales.observedAtUtc,
-    latestKp: bundle.kpTimeline.at(-1)?.kp ?? null,
+      typeof metrics.flare.time_tag === 'string'
+        ? metrics.flare.time_tag
+        : bundle.scales.observedAtUtc,
+    latestKp: metrics.latestKp,
     currentScales: bundle.scales.currentScales,
     forecastDays: bundle.scales.forecastDays,
     alerts: bundle.alerts,
     kpTimeline: bundle.kpTimeline,
-    degradedFeeds: collectDegradedFeeds(bundle),
+    degradedFeeds: collectDegradedFeeds({
+      windMissing: metrics.solarWindSpeedKms === null,
+      magMissing: metrics.bzGsmNt === null || metrics.btNt === null,
+      flareMissing: metrics.flareMissing,
+      kpMissing: metrics.latestKp === null,
+    }),
     dataMode: 'live',
     sources: [
       'NOAA Space Weather Prediction Center (services.swpc.noaa.gov)',
@@ -125,16 +142,16 @@ function resolveFlareField(raw: unknown, feedMissing: boolean): string {
   return feedMissing ? 'Unavailable' : 'A0.0';
 }
 
-function collectDegradedFeeds(feeds: {
-  readonly windRaw: unknown;
-  readonly magRaw: unknown;
-  readonly flareRaw: unknown;
-  readonly kpRaw: unknown;
+function collectDegradedFeeds(flags: {
+  readonly windMissing: boolean;
+  readonly magMissing: boolean;
+  readonly flareMissing: boolean;
+  readonly kpMissing: boolean;
 }): string[] {
   const missing: string[] = [];
-  if (feeds.windRaw === null) missing.push('solar-wind-speed');
-  if (feeds.magRaw === null) missing.push('solar-wind-mag-field');
-  if (feeds.flareRaw === null) missing.push('goes-xray-flares');
-  if (feeds.kpRaw === null) missing.push('kp-index');
+  if (flags.windMissing) missing.push('solar-wind-speed');
+  if (flags.magMissing) missing.push('solar-wind-mag-field');
+  if (flags.flareMissing) missing.push('goes-xray-flares');
+  if (flags.kpMissing) missing.push('kp-index');
   return missing;
 }

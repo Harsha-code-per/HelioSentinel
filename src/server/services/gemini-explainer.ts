@@ -1,15 +1,17 @@
 /**
  * Google Gemini structured-output AlertExplainerPort implementation using @google/genai.
- * Uses a fast-first model chain, >=10s timeout, responseSchema validation, and safe null fallback.
+ * Uses systemInstruction fencing, a fast-first model chain, >=10s timeout, responseSchema,
+ * and post-generation alarmism verification before accepting AI output.
  * @see docs/AI_PIPELINE.md
  */
 import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import {
   GeminiExplanationSchema,
   type AlertAnalysisRequest,
+  type GeminiExplanation,
 } from '../../shared/schemas/alert-analysis.js';
 import { SERVER_LIMITS } from '../config/limits.js';
-import { buildAlertAnalysisPrompt } from '../features/alert-analysis/prompt.js';
+import { buildAlertAnalysisPrompt, SYSTEM_INSTRUCTION } from '../features/alert-analysis/prompt.js';
 import { logger } from '../lib/logger.js';
 import type {
   AiExplainerResult,
@@ -46,18 +48,43 @@ const GEMINI_RESPONSE_SCHEMA: Schema = {
   ],
 };
 
+const ALARMIST_PATTERN =
+  /\b(guaranteed (?:blackout|outage|failure)|grid collapse|lethal radiation|human health hazard)\b/i;
+
+function hasAlarmistOverclaim(explanation: GeminiExplanation): boolean {
+  const prose = [
+    explanation.headline,
+    explanation.plainSummary,
+    explanation.forecastContext,
+    explanation.systemGuidance.hf_radio,
+    explanation.systemGuidance.gps_navigation,
+    explanation.systemGuidance.satellites,
+    explanation.systemGuidance.power_grids,
+  ].join(' ');
+  return ALARMIST_PATTERN.test(prose);
+}
+
 export interface GenAiRunner {
-  generateJson(model: string, prompt: string): Promise<string | undefined>;
+  generateJson(
+    model: string,
+    prompt: string,
+    systemInstruction: string,
+  ): Promise<string | undefined>;
 }
 
 function createSdkRunner(apiKey: string): GenAiRunner {
   const client = new GoogleGenAI({ apiKey });
   return {
-    async generateJson(model: string, prompt: string): Promise<string | undefined> {
+    async generateJson(
+      model: string,
+      prompt: string,
+      systemInstruction: string,
+    ): Promise<string | undefined> {
       const response = await client.models.generateContent({
         model,
         contents: prompt,
         config: {
+          systemInstruction,
           temperature: SERVER_LIMITS.GEMINI_TEMPERATURE,
           maxOutputTokens: SERVER_LIMITS.GEMINI_MAX_OUTPUT_TOKENS,
           responseMimeType: 'application/json',
@@ -80,7 +107,7 @@ export class GeminiAlertExplainer implements AlertExplainerPort {
     this.runner = customRunner ?? (apiKey.length > 0 ? createSdkRunner(apiKey) : null);
   }
 
-  /** Try each configured Gemini model in sequence and validate output against GeminiExplanationSchema. */
+  /** Try each configured Gemini model in sequence and validate output against safety & schema rules. */
   async explain(
     request: AlertAnalysisRequest,
     context: DeterministicContext,
@@ -103,15 +130,15 @@ export class GeminiAlertExplainer implements AlertExplainerPort {
       return null;
     }
     try {
-      const rawText = await this.runner.generateJson(model, prompt);
+      const rawText = await this.runner.generateJson(model, prompt, SYSTEM_INSTRUCTION);
       if (!rawText) {
         logger.warn('Gemini returned empty response text', { model });
         return null;
       }
       const parsedJson = JSON.parse(rawText) as unknown;
       const validated = GeminiExplanationSchema.safeParse(parsedJson);
-      if (!validated.success) {
-        logger.warn('Gemini JSON failed schema validation', { model });
+      if (!validated.success || hasAlarmistOverclaim(validated.data)) {
+        logger.warn('Gemini JSON failed schema or safety validation', { model });
         return null;
       }
       return { explanation: validated.data, modelUsed: model };

@@ -87,5 +87,14 @@ describe('alert-analysis deterministic engine', () => {
       hiWatchSignals,
     );
     expect(hiWatch.forecastContext).toContain('पूर्वानुमान');
+
+    const fastWind = parseBulletinSignals({
+      alertText: 'Coronal hole high-speed stream observed at 720 km/s with quiet G0/Kp 2.',
+      audience: 'navigator',
+      language: 'en',
+    });
+    const fastWindImpacts = evaluateSystemImpacts(fastWind, 'en');
+    expect(fastWindImpacts.find((i) => i.system === 'satellites')?.level).toBe('caution');
+    expect(fastWindImpacts.find((i) => i.system === 'gps_navigation')?.level).toBe('caution');
   });
 });

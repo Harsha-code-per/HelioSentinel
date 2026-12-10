@@ -48,6 +48,7 @@ export function createApp(deps: AppDependencies): Hono {
     ),
   );
 
+  app.use('/api/space-weather', createRateLimiter(120, 60_000));
   app.route('/api/space-weather', createSpaceWeatherRoutes(deps.spaceWeatherService));
   app.use('/api/alert-analysis', createRateLimiter());
   app.route('/api/alert-analysis', createAlertAnalysisRoutes(deps.alertAnalysisService));

@@ -52,6 +52,44 @@ function KpTableView({
   );
 }
 
+function KpBar({
+  bar,
+}: {
+  readonly bar: ReturnType<typeof computeKpChartBars>[number];
+}): ReactElement {
+  return (
+    <g>
+      <title>{`${bar.timeTag}: Kp ${bar.kp.toFixed(1)}`}</title>
+      <rect
+        x={bar.x}
+        y={bar.y}
+        width={bar.width}
+        height={bar.height}
+        rx={4}
+        fill={barFill(bar.tone)}
+      />
+      <text
+        x={bar.x + bar.width / 2}
+        y={Math.max(11, bar.y - 4)}
+        textAnchor="middle"
+        fill="#f4f1ea"
+        fontSize="10"
+      >
+        {bar.kp.toFixed(1)}
+      </text>
+      <text
+        x={bar.x + bar.width / 2}
+        y={CHART_HEIGHT - 8}
+        textAnchor="middle"
+        fill="#b8c3d6"
+        fontSize="10"
+      >
+        {bar.shortLabel}
+      </text>
+    </g>
+  );
+}
+
 function KpSvgChart({
   timeline,
   copy,
@@ -80,25 +118,7 @@ function KpSvgChart({
         {copy.timelineThresholdText}
       </text>
       {bars.map((bar) => (
-        <g key={bar.timeTag}>
-          <rect
-            x={bar.x}
-            y={bar.y}
-            width={bar.width}
-            height={bar.height}
-            rx={4}
-            fill={barFill(bar.tone)}
-          />
-          <text
-            x={bar.x + bar.width / 2}
-            y={CHART_HEIGHT - 8}
-            textAnchor="middle"
-            fill="#b8c3d6"
-            fontSize="10"
-          >
-            {bar.shortLabel}
-          </text>
-        </g>
+        <KpBar key={bar.timeTag} bar={bar} />
       ))}
     </svg>
   );

@@ -132,7 +132,7 @@ flowchart LR
 | Code Quality      | [CODE_QUALITY.md](CODE_QUALITY.md), [docs/DECISIONS.md](docs/DECISIONS.md)               | `eslint.config.js`, `src/server/bootstrap.ts`, `src/shared/schemas/`                   |
 | Security          | [SECURITY.md](SECURITY.md)                                                               | `src/server/middleware/`, `src/server/config/security-policy.ts`, `prompt.ts`          |
 | Efficiency        | [EFFICIENCY.md](EFFICIENCY.md)                                                           | `src/server/lib/cache.ts`, `src/client/App.tsx`, `KpTimelineChart.tsx`                 |
-| Testing           | [TESTING.md](TESTING.md)                                                                 | `tests/` (43 tests in 17 files), `e2e/observatory.spec.ts`, `.github/workflows/ci.yml` |
+| Testing           | [TESTING.md](TESTING.md)                                                                 | `tests/` (44 tests in 17 files), `e2e/observatory.spec.ts`, `.github/workflows/ci.yml` |
 | Accessibility     | [ACCESSIBILITY.md](ACCESSIBILITY.md)                                                     | `src/client/styles/base.css`, `BulletinForm.tsx`, `SunEarthDiagram.tsx`                |
 | Problem Alignment | [PROBLEM_ALIGNMENT.md](PROBLEM_ALIGNMENT.md), [docs/AI_PIPELINE.md](docs/AI_PIPELINE.md) | `src/server/features/space-weather/`, `src/server/features/alert-analysis/`            |
 
@@ -203,7 +203,7 @@ src/
   client/            App.tsx, components/, config/, hooks/, lib/, pages/, styles/
   server/            app.ts, bootstrap.ts, index.ts, config/, features/, lib/, middleware/, services/, types/
   shared/            constants/, schemas/
-tests/               mirrors src/ (17 test files, 43 tests)
+tests/               mirrors src/ (17 test files, 44 tests)
 ```
 
 ---

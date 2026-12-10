@@ -1,8 +1,10 @@
 /**
- * Pure system-level impact evaluation mapping parsed space-weather signals to cautious guidance.
+ * Pure system-level impact evaluation mapping parsed NOAA scales, Kp, and solar wind
+ * to cautious guidance tiers across everyday technologies.
  * @see PROBLEM_ALIGNMENT.md
  */
 import {
+  SPACE_WEATHER_THRESHOLDS,
   TECH_SYSTEM_KEYS,
   type ImpactLevel,
   type Language,
@@ -25,7 +27,13 @@ function kpToTier(kp: number): number {
   return kp >= 4 ? 1 : 0;
 }
 
+function solarWindToTier(speedKms: number): number {
+  if (speedKms >= SPACE_WEATHER_THRESHOLDS.SOLAR_WIND_FAST_KMS) return 2;
+  return speedKms >= SPACE_WEATHER_THRESHOLDS.SOLAR_WIND_ELEVATED_KMS ? 1 : 0;
+}
+
 function resolveSystemLevel(system: TechSystemKey, signals: ParsedSignals): ImpactLevel {
+  const windTier = solarWindToTier(signals.solarWindKms);
   if (system === 'hf_radio') {
     return scaleToImpactLevel(
       Math.max(signals.rScale, signals.sScale, signals.gScale >= 3 ? 2 : 0),
@@ -33,12 +41,12 @@ function resolveSystemLevel(system: TechSystemKey, signals: ParsedSignals): Impa
   }
   if (system === 'gps_navigation') {
     return scaleToImpactLevel(
-      Math.max(signals.gScale, kpToTier(signals.kpEstimate), signals.rScale >= 3 ? 1 : 0),
+      Math.max(signals.gScale, kpToTier(signals.kpEstimate), windTier, signals.rScale >= 3 ? 1 : 0),
     );
   }
   if (system === 'satellites') {
     return scaleToImpactLevel(
-      Math.max(signals.sScale, signals.gScale, signals.mentionsElectronFlux ? 1 : 0),
+      Math.max(signals.sScale, signals.gScale, windTier, signals.mentionsElectronFlux ? 1 : 0),
     );
   }
   return scaleToImpactLevel(signals.gScale >= 4 ? 3 : signals.gScale);
