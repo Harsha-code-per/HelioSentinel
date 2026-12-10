@@ -1,0 +1,37 @@
+/**
+ * Design tokens for Direction A — Solar Observatory.
+ * Obsidian space canvas, warm starlight ink, and solar-corona gold accent.
+ * @see ACCESSIBILITY.md
+ */
+:root {
+  --bg: #080b12;
+  --surface: #101623;
+  --surface-2: #172033;
+  --fg: #f4f1ea;
+  --fg-2: #b8c3d6;
+  --accent: #f59e0b;
+  --on-accent: #140b02;
+  --line: rgba(244, 241, 234, 0.14);
+  --line-strong: rgba(244, 241, 234, 0.28);
+
+  --ok: #34d399;
+  --ok-bg: rgba(52, 211, 153, 0.14);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.14);
+  --bad: #f87171;
+  --bad-bg: rgba(248, 113, 113, 0.14);
+
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-text: 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --size-display: clamp(2.85rem, 1.35rem + 5.6vw, 6.2rem);
+  --size-h2: clamp(1.75rem, 1.25rem + 1.8vw, 2.75rem);
+  --size-body: 1.0625rem;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ui: 200ms;
+  --t-enter: 550ms;
+}

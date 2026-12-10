@@ -1,0 +1,200 @@
+/**
+ * Editorial landing page layout: Solar Observatory full-bleed corona hero and 3-step architecture.
+ * Text is painted immediately as LCP; bespoke corona artwork layers cleanly behind the right horizon.
+ * @see ACCESSIBILITY.md
+ */
+.hero-section {
+  position: relative;
+  min-height: clamp(540px, 78vh, 780px);
+  display: flex;
+  align-items: center;
+  padding-block: 3.5rem 4rem;
+  overflow: clip;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--bg);
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      95deg,
+      rgba(8, 11, 18, 0.98) 0%,
+      rgba(8, 11, 18, 0.91) 42%,
+      rgba(8, 11, 18, 0.34) 76%,
+      rgba(8, 11, 18, 0.16) 100%
+    ),
+    url('/hero-corona.jpg');
+  background-size: cover;
+  background-position: right center;
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 2.5rem;
+  align-items: end;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 1rem;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: var(--size-display);
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  margin: 0 0 1.4rem;
+  max-width: 12ch;
+}
+
+.hero-summary {
+  font-size: 1.15rem;
+  color: var(--fg-2);
+  max-width: 54ch;
+  margin: 0 0 2rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.telemetry-card {
+  background: rgba(16, 22, 35, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.telemetry-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--fg-2);
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.telemetry-stat {
+  background: rgba(8, 11, 18, 0.65);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+}
+
+.telemetry-stat-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--fg-2);
+}
+
+.telemetry-stat-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+}
+
+.how-section {
+  padding-block: 4.5rem 2.5rem;
+}
+
+.section-head {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 2.25rem;
+}
+
+.section-head h2 {
+  font-family: var(--font-display);
+  font-size: var(--size-h2);
+  line-height: 1.12;
+  margin: 0;
+  max-width: 24ch;
+}
+
+.section-lead {
+  color: var(--fg-2);
+  margin: 0;
+  max-width: 60ch;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.step-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.step-card p {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 0.96rem;
+}
+
+@media (max-width: 900px) {
+  .hero-inner,
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-backdrop {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(8, 11, 18, 0.88) 0%,
+        rgba(8, 11, 18, 0.75) 65%,
+        rgba(8, 11, 18, 0.96) 100%
+      ),
+      url('/hero-corona.jpg');
+    background-position: center bottom;
+  }
+}
