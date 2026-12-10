@@ -1,0 +1,21 @@
+/**
+ * Operational limits, timeouts, cache sizes, and AI call parameters.
+ * All time, size, and rate bounds live here with explicit unit suffixes.
+ * @see EFFICIENCY.md
+ */
+
+export const SERVER_LIMITS = {
+  REQUEST_BODY_MAX_BYTES: 16_384,
+  UPSTREAM_FETCH_TIMEOUT_MS: 8_000,
+  GEMINI_TIMEOUT_MS: 15_000,
+  GEMINI_TEMPERATURE: 0.2,
+  GEMINI_MAX_OUTPUT_TOKENS: 900,
+  SPACE_WEATHER_CACHE_TTL_MS: 180_000,
+  SPACE_WEATHER_CACHE_MAX_ENTRIES: 12,
+  ANALYSIS_CACHE_TTL_MS: 900_000,
+  ANALYSIS_CACHE_MAX_ENTRIES: 128,
+  RATE_LIMIT_WINDOW_MS: 60_000,
+  RATE_LIMIT_MAX_REQUESTS: 30,
+  MAX_ALERTS_RETURNED: 12,
+  MAX_KP_TIMELINE_POINTS: 24,
+} as const;

@@ -1,0 +1,66 @@
+/**
+ * Same-origin CSRF guard for state-changing HTTP methods (POST/PUT/PATCH/DELETE).
+ * Malformed or cross-site Origin/Referer headers receive 403 Forbidden, never 500.
+ * @see SECURITY.md
+ */
+import type { Context, MiddlewareHandler } from 'hono';
+import { AppError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function parseUrlSafe(raw: string): URL | null {
+  try {
+    return new URL(raw);
+  } catch (error) {
+    logger.warn('Rejected malformed origin header', {
+      reason: error instanceof Error ? error.message : 'invalid_url',
+    });
+    return null;
+  }
+}
+
+function isOriginAllowed(
+  url: URL,
+  allowedOrigins: readonly string[],
+  requestHost: string | undefined,
+): boolean {
+  return allowedOrigins.includes(url.origin) || Boolean(requestHost && url.host === requestHost);
+}
+
+function verifyHeaderOrigin(
+  headerValue: string | undefined,
+  allowedOrigins: readonly string[],
+  hostHeader: string | undefined,
+): void {
+  if (headerValue === undefined) {
+    return;
+  }
+  const parsed = parseUrlSafe(headerValue);
+  if (!parsed || !isOriginAllowed(parsed, allowedOrigins, hostHeader)) {
+    throw AppError.forbidden('Origin is not permitted for this endpoint.');
+  }
+}
+
+function validateRequestOrigin(context: Context, allowedOrigins: readonly string[]): void {
+  if (context.req.header('sec-fetch-site') === 'cross-site') {
+    throw AppError.forbidden('Cross-site requests are not allowed.');
+  }
+  const hostHeader = context.req.header('host');
+  const originHeader = context.req.header('origin');
+  if (originHeader !== undefined) {
+    verifyHeaderOrigin(originHeader, allowedOrigins, hostHeader);
+    return;
+  }
+  verifyHeaderOrigin(context.req.header('referer'), allowedOrigins, hostHeader);
+}
+
+/** Reject cross-site state-changing requests while allowing verified same-origin callers. */
+export function createOriginGuard(allowedOrigins: readonly string[]): MiddlewareHandler {
+  return async (context, next) => {
+    if (!SAFE_METHODS.has(context.req.method)) {
+      validateRequestOrigin(context, allowedOrigins);
+    }
+    await next();
+  };
+}
