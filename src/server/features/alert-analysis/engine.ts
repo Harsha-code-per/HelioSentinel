@@ -37,7 +37,7 @@ function extractMaxScale(text: string, prefix: 'R' | 'S' | 'G'): number {
 }
 
 function extractKp(text: string, gScale: number): number {
-  const match = /\bKp\s{0,3}(?:=|of|index)?\s{0,3}(\d(?:\.\d{1,2})?)/i.exec(text);
+  const match = /\bKp\b[^\d\n]{0,24}(\d(?:\.\d{1,2})?)/i.exec(text);
   if (match?.[1]) {
     const parsed = Number.parseFloat(match[1]);
     if (Number.isFinite(parsed)) return Math.max(0, Math.min(9, parsed));

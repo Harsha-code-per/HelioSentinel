@@ -96,5 +96,12 @@ describe('alert-analysis deterministic engine', () => {
     const fastWindImpacts = evaluateSystemImpacts(fastWind, 'en');
     expect(fastWindImpacts.find((i) => i.system === 'satellites')?.level).toBe('caution');
     expect(fastWindImpacts.find((i) => i.system === 'gps_navigation')?.level).toBe('caution');
+
+    const naturalKp = parseBulletinSignals({
+      alertText: 'WATCH: Kp expected to reach 7 tonight without explicit scale tag.',
+      audience: 'student',
+      language: 'en',
+    });
+    expect(naturalKp.kpEstimate).toBe(7);
   });
 });

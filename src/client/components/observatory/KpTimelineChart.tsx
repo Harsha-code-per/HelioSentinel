@@ -146,7 +146,7 @@ function renderTimelineBody(
 export function KpTimelineChart({ timeline }: KpTimelineChartProps): ReactElement {
   const { copy } = useLanguage();
   const [showTable, setShowTable] = useState(false);
-  const recent = timeline.slice(-12);
+  const recent = timeline.slice(-8);
 
   return (
     <section className="panel" aria-labelledby="timeline-heading">

@@ -129,6 +129,10 @@ describe('HelioSentinel UI end-to-end component flow', () => {
     await user.keyboard('{ArrowLeft}');
     expect(stageTab1).toHaveAttribute('aria-selected', 'true');
     expect(stageTab1).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: /4\. Possible Technology Effects/i })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(stageTab1).toHaveFocus();
 
     await user.type(screen.getByLabelText(/Filter glossary terms/i), 'Kp');
     expect(screen.getByText(/Planetary Kp Index/i)).toBeInTheDocument();

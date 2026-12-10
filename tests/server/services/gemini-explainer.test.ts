@@ -71,11 +71,16 @@ describe('GeminiAlertExplainer', () => {
       ...JSON.parse(VALID_JSON),
       plainSummary: 'This storm will cause guaranteed blackout across the city.',
     });
+    const hindiAlarmistJson = JSON.stringify({
+      ...JSON.parse(VALID_JSON),
+      plainSummary: 'इस तूफान से पूरे देश में ब्लैकआउट होना तय है।',
+    });
     const runner: GenAiRunner = {
       generateJson(model) {
         if (model === 'bad-empty') return Promise.resolve('');
         if (model === 'bad-json') return Promise.resolve('{not json');
         if (model === 'bad-alarmist') return Promise.resolve(alarmistJson);
+        if (model === 'bad-hi-alarmist') return Promise.resolve(hindiAlarmistJson);
         if (model === 'bad-schema')
           return Promise.resolve(JSON.stringify({ headline: 'missing fields' }));
         return Promise.resolve(VALID_JSON);
@@ -83,7 +88,14 @@ describe('GeminiAlertExplainer', () => {
     };
     const explainer = new GeminiAlertExplainer(
       'key',
-      ['bad-empty', 'bad-json', 'bad-alarmist', 'bad-schema', 'gemini-3.5-flash'],
+      [
+        'bad-empty',
+        'bad-json',
+        'bad-alarmist',
+        'bad-hi-alarmist',
+        'bad-schema',
+        'gemini-3.5-flash',
+      ],
       runner,
     );
     const result = await explainer.explain(BASE_REQ, BASE_CTX);

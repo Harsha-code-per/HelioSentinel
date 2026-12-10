@@ -92,13 +92,14 @@ function StageTabList({
   const { copy } = useLanguage();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') {
-      nextIndex = (index + 1) % SUN_EARTH_STAGES.length;
-    } else if (event.key === 'ArrowLeft') {
-      nextIndex = (index - 1 + SUN_EARTH_STAGES.length) % SUN_EARTH_STAGES.length;
-    }
-    if (nextIndex !== null) {
+    const keyMap: Record<string, number> = {
+      ArrowRight: (index + 1) % SUN_EARTH_STAGES.length,
+      ArrowLeft: (index - 1 + SUN_EARTH_STAGES.length) % SUN_EARTH_STAGES.length,
+      Home: 0,
+      End: SUN_EARTH_STAGES.length - 1,
+    };
+    const nextIndex = keyMap[event.key];
+    if (nextIndex !== undefined) {
       event.preventDefault();
       onSelect(nextIndex);
       tabRefs.current[nextIndex]?.focus();

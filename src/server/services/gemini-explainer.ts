@@ -49,13 +49,14 @@ const GEMINI_RESPONSE_SCHEMA: Schema = {
 };
 
 const ALARMIST_PATTERN =
-  /\b(guaranteed (?:blackout|outage|failure)|grid collapse|lethal radiation|human health hazard)\b/i;
+  /\b(guaranteed (?:blackout|outage|failure)|grid collapse|lethal radiation|human health hazard)\b|(?:ब्लैकआउट होना तय|स्वास्थ्य के लिए घातक|पूरी तरह बिजली बंद)/i;
 
 function hasAlarmistOverclaim(explanation: GeminiExplanation): boolean {
   const prose = [
     explanation.headline,
     explanation.plainSummary,
     explanation.forecastContext,
+    ...explanation.recommendedActions,
     explanation.systemGuidance.hf_radio,
     explanation.systemGuidance.gps_navigation,
     explanation.systemGuidance.satellites,
@@ -85,6 +86,7 @@ function createSdkRunner(apiKey: string): GenAiRunner {
         contents: prompt,
         config: {
           systemInstruction,
+          thinkingConfig: { thinkingBudget: 0 },
           temperature: SERVER_LIMITS.GEMINI_TEMPERATURE,
           maxOutputTokens: SERVER_LIMITS.GEMINI_MAX_OUTPUT_TOKENS,
           responseMimeType: 'application/json',

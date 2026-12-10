@@ -64,13 +64,13 @@ flowchart LR
 
 ## How the Solution Works
 
-| Step | Module                                                     | Action                                                                                                                            |
-| ---- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | `src/client/pages/ObservatoryPage.tsx`                     | Requests `GET /api/space-weather` and renders `StatusPanel`, feed list, chart, and Learning Lab                                   |
-| 2    | `src/server/features/space-weather/providers/resilient.ts` | Serves cached snapshot within 180 s TTL or fetches 6 NOAA SWPC JSON feeds in parallel (falling back to prepared snapshot offline) |
-| 3    | `src/client/components/observatory/BulletinForm.tsx`       | Validates input (`10–3000` chars) and sends `{ alertText, audience, language }` to `POST /api/alert-analysis`                     |
-| 4    | `src/server/middleware/`                                   | Enforces strict CSP, same-origin CSRF check, 16 KB body limit, and 30 req/min IP rate limit                                       |
-| 5    | `src/server/features/alert-analysis/service.ts`            | Runs deterministic engine, checks SHA-256 cache, invokes `GeminiAlertExplainer`, validates output, and returns grounded JSON      |
+| Step | Module                                                       | Action                                                                                                                            |
+| ---- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `src/client/App.tsx`, `src/client/pages/ObservatoryPage.tsx` | Requests `GET /api/space-weather` via `useSpaceWeather` and renders `StatusPanel`, feed list, chart, and Learning Lab             |
+| 2    | `src/server/features/space-weather/providers/resilient.ts`   | Serves cached snapshot within 180 s TTL or fetches 6 NOAA SWPC JSON feeds in parallel (falling back to prepared snapshot offline) |
+| 3    | `src/client/components/observatory/BulletinForm.tsx`         | Validates input (`10–3000` chars) and sends `{ alertText, audience, language }` to `POST /api/alert-analysis`                     |
+| 4    | `src/server/middleware/`                                     | Enforces strict CSP, same-origin CSRF check, 16 KB body limit, and 30 req/min IP rate limit                                       |
+| 5    | `src/server/features/alert-analysis/service.ts`              | Runs deterministic engine, checks SHA-256 cache, invokes `GeminiAlertExplainer`, validates output, and returns grounded JSON      |
 
 ### Example `POST /api/alert-analysis` Output
 

@@ -10,7 +10,7 @@
   - Audience selector uses semantic `<fieldset>` + `<legend>` radio controls (`BulletinForm.tsx`).
   - Forms use `noValidate` with linked error summaries (`role="alert"`, `aria-invalid`, `aria-describedby` in `BulletinForm.tsx`).
   - Dynamic analysis results announce politely via `aria-live="polite"`; loading states use `aria-busy` and `role="status"`.
-  - The 4-stage Sun-to-Earth learning diagram implements `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls`, `role="tabpanel"`, and roving DOM focus (`tabRefs`) on `ArrowLeft`/`ArrowRight` keyboard switching (`SunEarthDiagram.tsx`).
+  - The 4-stage Sun-to-Earth learning diagram implements `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls`, `role="tabpanel"`, and roving DOM focus (`tabRefs`) across `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard navigation (`SunEarthDiagram.tsx`).
 - **Bilingual Support & `lang` Attributes:** Switching between English and Hindi (`EN | हिन्दी`) updates `document.documentElement.lang` (`App.tsx`), translates every Observatory label, scale description, chart header, preference control, glossary entry, validation alert, and quiz question (`src/client/config/labels-en.ts`, `labels-hi.ts`), and refreshes any active analysis result in the newly chosen language. Language buttons declare `lang="en"` and `lang="hi"`.
 - **Contrast, Reflow & Motion:** High-contrast Obsidian (`#080b12`) and Starlight (`#f4f1ea`) palette, `44px+` touch targets, `overflow-x: clip` preventing horizontal scroll down to `320px`, and `@media (prefers-reduced-motion: reduce)` neutralizing animations (`src/client/styles/base.css`).
 
