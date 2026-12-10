@@ -1,5 +1,6 @@
 /**
- * Bilingual UI dictionary contract and English copy for HelioSentinel.
+ * Bilingual UI dictionary contract and language resolver for HelioSentinel.
+ * English and Hindi copy live in labels-en.ts and labels-hi.ts to keep files focused.
  * @see ACCESSIBILITY.md
  */
 import type {
@@ -8,6 +9,7 @@ import type {
   Language,
   TechSystemKey,
 } from '../../shared/constants/space-weather.js';
+import { EN_COPY } from './labels-en.js';
 import { HI_COPY } from './labels-hi.js';
 
 export interface UiCopy {
@@ -27,7 +29,22 @@ export interface UiCopy {
     readonly title: string;
     readonly body: string;
   }[];
+  readonly loadingWorkspace: string;
+  readonly loadingTelemetry: string;
+  readonly telemetryErrorTitle: string;
+  readonly retryTelemetry: string;
   readonly statusHeading: string;
+  readonly refreshFeed: string;
+  readonly modeLabel: string;
+  readonly unavailableLabel: string;
+  readonly degradedFeedNotice: string;
+  readonly thresholdMatchedLabel: string;
+  readonly metricKp: string;
+  readonly metricWind: string;
+  readonly metricImf: string;
+  readonly metricFlare: string;
+  readonly peakLabel: string;
+  readonly rMinorLabel: string;
   readonly observedBadge: string;
   readonly forecastBadge: string;
   readonly simplifiedBadge: string;
@@ -35,12 +52,22 @@ export interface UiCopy {
   readonly analyserHeading: string;
   readonly bulletinLabel: string;
   readonly bulletinHint: string;
+  readonly validationMinLength: string;
   readonly audienceLegend: string;
   readonly audienceLabels: Record<AudienceContext, string>;
   readonly analyseButton: string;
   readonly analysingLabel: string;
+  readonly clearAnalysisLabel: string;
+  readonly readyTitle: string;
+  readonly readyHint: string;
+  readonly sourceDeterministic: string;
+  readonly cachedLabel: string;
+  readonly scaleBadgeLabel: string;
+  readonly kpBadgeLabel: string;
+  readonly auroraBadgeLabel: string;
   readonly copySummary: string;
   readonly copiedLabel: string;
+  readonly copyFailedLabel: string;
   readonly systemLabels: Record<TechSystemKey, string>;
   readonly impactLabels: Record<ImpactLevel, string>;
   readonly safetyHeading: string;
@@ -48,95 +75,34 @@ export interface UiCopy {
   readonly forecastHeading: string;
   readonly actionsHeading: string;
   readonly timelineHeading: string;
+  readonly timelineSubtitle: string;
+  readonly timelineUnavailable: string;
+  readonly timelineThresholdText: string;
+  readonly timelineAriaLabel: string;
   readonly showTableLabel: string;
   readonly showChartLabel: string;
+  readonly tableHeaders: readonly [string, string, string, string];
   readonly learningHeading: string;
   readonly glossaryHeading: string;
   readonly glossarySearchLabel: string;
+  readonly glossaryPlaceholder: string;
+  readonly glossaryEmpty: string;
   readonly quizHeading: string;
+  readonly quizCorrect: string;
+  readonly quizReview: string;
   readonly prefsHeading: string;
+  readonly prefsSubtitle: string;
+  readonly prefsEnable: string;
+  readonly prefsCheckNow: string;
+  readonly prefsMinG: string;
+  readonly prefsMinR: string;
+  readonly prefsMinS: string;
+  readonly prefsMinKp: string;
+  readonly prefsActiveNow: string;
+  readonly prefsNoneExceeded: string;
   readonly footerPrivacy: string;
   readonly footerSources: string;
 }
-
-const EN_COPY: UiCopy = {
-  skipLink: 'Skip to main content',
-  brandTagline: 'NOAA Space Weather → Plain Language',
-  navOverview: 'Overview',
-  navObservatory: 'Observatory',
-  heroTitleLine1: 'Read the Sun.',
-  heroTitleLine2: 'Protect what matters.',
-  heroSummary:
-    'Live NOAA space-weather telemetry translated into calm, plain-language guidance on radio, GPS, satellites, and power grids—without alarmism.',
-  heroPrimaryCta: 'Open Observatory',
-  heroSecondaryCta: 'Try G2 storm example',
-  howTitle: 'Three layers between raw solar bulletins and clarity.',
-  howLead: 'Observed telemetry is kept distinct from forecasts and plain-language summaries.',
-  steps: [
-    {
-      num: '01',
-      title: 'Ingest live NOAA SWPC telemetry',
-      body: 'Fetches official R/S/G scales, GOES X-ray flare readings, solar wind speed, IMF Bz, and 3-hourly Kp history.',
-    },
-    {
-      num: '02',
-      title: 'Ground impacts in deterministic rules',
-      body: 'Maps official scales to cautious impact tiers for HF radio, GPS accuracy, satellites, and power networks.',
-    },
-    {
-      num: '03',
-      title: 'Translate with Gemini for your context',
-      body: 'Adapts the explanation for students, teachers, astronomers, or drone navigators in English or Hindi.',
-    },
-  ],
-  statusHeading: 'Current Space Weather Conditions',
-  observedBadge: 'Observed Data',
-  forecastBadge: 'Official Forecast',
-  simplifiedBadge: 'Simplified Summary',
-  feedHeading: 'Recent NOAA Bulletins',
-  analyserHeading: 'Alert Impact Analyser',
-  bulletinLabel: 'Space-weather bulletin or event description',
-  bulletinHint:
-    'Select a live NOAA alert on the left or paste any solar flare / geomagnetic bulletin (10–3000 characters).',
-  audienceLegend: 'Who is reading this alert?',
-  audienceLabels: {
-    student: 'Student',
-    educator: 'Educator',
-    astronomer: 'Amateur Astronomer',
-    navigator: 'Drone / GPS Navigator',
-  },
-  analyseButton: 'Analyse Alert Impact',
-  analysingLabel: 'Translating alert...',
-  copySummary: 'Copy plain summary',
-  copiedLabel: 'Copied to clipboard',
-  systemLabels: {
-    hf_radio: 'HF Radio',
-    gps_navigation: 'GPS & Navigation',
-    satellites: 'Satellites & Spacecraft',
-    power_grids: 'Power Infrastructure',
-  },
-  impactLabels: {
-    nominal: 'Nominal',
-    watch: 'Watch',
-    caution: 'Caution',
-    elevated: 'Elevated',
-  },
-  safetyHeading: 'What this does NOT mean',
-  factsHeading: 'Observed Telemetry Grounding',
-  forecastHeading: 'Official Forecast Context',
-  actionsHeading: 'Practical Next Steps',
-  timelineHeading: '24-Hour Planetary Kp Activity',
-  showTableLabel: 'Switch to data table',
-  showChartLabel: 'Switch to bar chart',
-  learningHeading: 'How Solar Activity Reaches Earth',
-  glossaryHeading: 'Space Weather Glossary',
-  glossarySearchLabel: 'Filter glossary terms',
-  quizHeading: 'Classroom Mode Quiz',
-  prefsHeading: 'Alert Notification Preferences',
-  footerPrivacy:
-    'Privacy: Bulletin text is analysed in memory and never stored on a server database.',
-  footerSources: 'Telemetry sourced from NOAA Space Weather Prediction Center (SWPC) and GOES-18.',
-};
 
 /** Return complete localized UI dictionary for the requested language. */
 export function getUiCopy(language: Language): UiCopy {

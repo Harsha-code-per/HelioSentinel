@@ -55,13 +55,13 @@ export type KpTimelinePoint = z.infer<typeof KpTimelinePointSchema>;
 
 export const SpaceWeatherSnapshotSchema = z.object({
   observedAtUtc: z.string(),
-  solarWindSpeedKms: z.number().min(0),
-  bzGsmNt: z.number(),
-  btNt: z.number().min(0),
+  solarWindSpeedKms: z.number().min(0).nullable(),
+  bzGsmNt: z.number().nullable(),
+  btNt: z.number().min(0).nullable(),
   latestFlareClass: z.string(),
   latestFlareMaxClass: z.string(),
   latestFlareTimeUtc: z.string(),
-  latestKp: z.number().min(0).max(9),
+  latestKp: z.number().min(0).max(9).nullable(),
   currentScales: z.object({
     r: NoaaScaleEntrySchema,
     s: NoaaScaleEntrySchema,
@@ -70,6 +70,7 @@ export const SpaceWeatherSnapshotSchema = z.object({
   forecastDays: z.array(ForecastDaySchema),
   alerts: z.array(SpaceWeatherAlertItemSchema),
   kpTimeline: z.array(KpTimelinePointSchema),
+  degradedFeeds: z.array(z.string()).default([]),
   dataMode: z.enum(['live', 'cached', 'fixture']),
   sources: z.array(z.string()),
 });

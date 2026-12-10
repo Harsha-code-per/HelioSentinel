@@ -7,8 +7,8 @@ import { GeminiAlertExplainer } from '../../src/server/services/gemini-explainer
 
 function buildTestApp() {
   const swService = new SpaceWeatherService(new FixtureSpaceWeatherProvider());
-  const explainer = new GeminiAlertExplainer('', ['gemini-2.5-flash-lite']);
-  const analysisService = new AlertAnalysisService(explainer);
+  const explainer = new GeminiAlertExplainer('', ['gemini-3.5-flash-lite']);
+  const analysisService = new AlertAnalysisService(explainer, swService);
   return createApp({
     allowedOrigins: ['http://127.0.0.1:8080'],
     spaceWeatherService: swService,

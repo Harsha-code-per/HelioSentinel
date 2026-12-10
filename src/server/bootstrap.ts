@@ -16,24 +16,7 @@ import { SpaceWeatherService } from './features/space-weather/service.js';
 import { logger } from './lib/logger.js';
 import { GeminiAlertExplainer } from './services/gemini-explainer.js';
 
-/** Build the complete Hono server with API routes and static client serving. */
-export function buildServerApp(env: ServerEnv, clientDir = 'dist/client'): Hono {
-  const fixtureProvider = new FixtureSpaceWeatherProvider();
-  const spaceWeatherProvider =
-    env.spaceWeatherMode === 'fixture'
-      ? fixtureProvider
-      : new ResilientSpaceWeatherProvider(new NoaaSwpcProvider(), fixtureProvider);
-
-  const app = createApp({
-    allowedOrigins: env.allowedOrigins,
-    spaceWeatherService: new SpaceWeatherService(spaceWeatherProvider),
-    alertAnalysisService: new AlertAnalysisService(
-      new GeminiAlertExplainer(env.geminiApiKey, env.geminiModels),
-    ),
-    aiEnabled: env.geminiApiKey.length > 0,
-    spaceWeatherMode: env.spaceWeatherMode,
-  });
-
+function mountStaticClient(app: Hono, clientDir: string): void {
   app.use('/assets/*', async (context, next) => {
     await next();
     context.header('Cache-Control', 'public, max-age=31536000, immutable');
@@ -52,6 +35,29 @@ export function buildServerApp(env: ServerEnv, clientDir = 'dist/client'): Hono 
       return context.text('HelioSentinel API is running. Build client assets with npm run build.');
     }
   });
+}
 
+/** Build the complete Hono server with API routes and static client serving. */
+export function buildServerApp(env: ServerEnv, clientDir = 'dist/client'): Hono {
+  const fixtureProvider = new FixtureSpaceWeatherProvider();
+  const spaceWeatherProvider =
+    env.spaceWeatherMode === 'fixture'
+      ? fixtureProvider
+      : new ResilientSpaceWeatherProvider(new NoaaSwpcProvider(), fixtureProvider);
+
+  const spaceWeatherService = new SpaceWeatherService(spaceWeatherProvider);
+  const app = createApp({
+    allowedOrigins: env.allowedOrigins,
+    requireOriginHeader: env.nodeEnv === 'production',
+    spaceWeatherService,
+    alertAnalysisService: new AlertAnalysisService(
+      new GeminiAlertExplainer(env.geminiApiKey, env.geminiModels),
+      spaceWeatherService,
+    ),
+    aiEnabled: env.geminiApiKey.length > 0,
+    spaceWeatherMode: env.spaceWeatherMode,
+  });
+
+  mountStaticClient(app, clientDir);
   return app;
 }

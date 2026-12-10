@@ -29,21 +29,23 @@ function isOriginAllowed(
 }
 
 function verifyHeaderOrigin(
-  headerValue: string | undefined,
+  headerValue: string,
   allowedOrigins: readonly string[],
   hostHeader: string | undefined,
 ): void {
-  if (headerValue === undefined) {
-    return;
-  }
   const parsed = parseUrlSafe(headerValue);
   if (!parsed || !isOriginAllowed(parsed, allowedOrigins, hostHeader)) {
     throw AppError.forbidden('Origin is not permitted for this endpoint.');
   }
 }
 
-function validateRequestOrigin(context: Context, allowedOrigins: readonly string[]): void {
-  if (context.req.header('sec-fetch-site') === 'cross-site') {
+function validateRequestOrigin(
+  context: Context,
+  allowedOrigins: readonly string[],
+  requireOriginHeader: boolean,
+): void {
+  const fetchSite = context.req.header('sec-fetch-site');
+  if (fetchSite === 'cross-site') {
     throw AppError.forbidden('Cross-site requests are not allowed.');
   }
   const hostHeader = context.req.header('host');
@@ -52,14 +54,24 @@ function validateRequestOrigin(context: Context, allowedOrigins: readonly string
     verifyHeaderOrigin(originHeader, allowedOrigins, hostHeader);
     return;
   }
-  verifyHeaderOrigin(context.req.header('referer'), allowedOrigins, hostHeader);
+  const refererHeader = context.req.header('referer');
+  if (refererHeader !== undefined) {
+    verifyHeaderOrigin(refererHeader, allowedOrigins, hostHeader);
+    return;
+  }
+  if (requireOriginHeader && fetchSite !== 'same-origin') {
+    throw AppError.forbidden('Origin header is required for state-changing requests.');
+  }
 }
 
 /** Reject cross-site state-changing requests while allowing verified same-origin callers. */
-export function createOriginGuard(allowedOrigins: readonly string[]): MiddlewareHandler {
+export function createOriginGuard(
+  allowedOrigins: readonly string[],
+  requireOriginHeader = false,
+): MiddlewareHandler {
   return async (context, next) => {
     if (!SAFE_METHODS.has(context.req.method)) {
-      validateRequestOrigin(context, allowedOrigins);
+      validateRequestOrigin(context, allowedOrigins, requireOriginHeader);
     }
     await next();
   };

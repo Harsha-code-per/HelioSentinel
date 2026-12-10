@@ -25,11 +25,23 @@ describe('prompt injection fencing and context propagation', () => {
         kpEstimate: 6,
         auroraLatitudeDeg: 53.8,
         observedFacts: ['NOAA severity extracted: G2'],
+        matchedAlert: {
+          id: 'swpc-wata20-sample',
+          productId: 'WATA20',
+          issuedAtUtc: '2026-12-08T18:10:00Z',
+          source: 'NOAA SWPC',
+          title: 'Geomagnetic Storm Watch',
+          rawMessage: 'WATCH: G2',
+          category: 'geomagnetic_storm',
+          severityScale: 'G2 Watch',
+          provenance: 'official_forecast',
+        },
       },
     );
     expect(prompt).toContain('Hindi (Devanagari script)');
     expect(prompt).toContain('Audience profile (educator)');
     expect(prompt).toContain('Severity Code: G2');
+    expect(prompt).toContain('Verified Feed Bulletin: Geomagnetic Storm Watch');
     expect(prompt).toContain('<untrusted_bulletin>');
   });
 });

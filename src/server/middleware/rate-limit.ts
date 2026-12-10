@@ -1,6 +1,6 @@
 /**
  * Per-client-IP rate limiter using the last trusted proxy hop in X-Forwarded-For.
- * Protects AI analysis endpoints from burst abuse without external state.
+ * Uses bounded oldest/expired bucket eviction so no single caller can flush other IPs.
  * @see SECURITY.md
  */
 import type { MiddlewareHandler } from 'hono';
@@ -27,6 +27,20 @@ export function extractClientIp(forwardedFor: string | undefined): string {
   return parts.at(-1) ?? 'local';
 }
 
+function makeRoomInBuckets(buckets: Map<string, RateBucket>, currentMs: number): void {
+  for (const [key, entry] of buckets) {
+    if (entry.resetAtMs <= currentMs) {
+      buckets.delete(key);
+    }
+  }
+  if (buckets.size >= MAX_TRACKED_IPS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey !== undefined) {
+      buckets.delete(oldestKey);
+    }
+  }
+}
+
 /** Create an in-memory fixed-window rate limiter middleware. */
 export function createRateLimiter(
   maxRequests: number = SERVER_LIMITS.RATE_LIMIT_MAX_REQUESTS,
@@ -40,9 +54,8 @@ export function createRateLimiter(
     const currentMs = now();
     const existing = buckets.get(ip);
     if (!existing || existing.resetAtMs <= currentMs) {
-      if (buckets.size >= MAX_TRACKED_IPS) {
-        buckets.clear();
-      }
+      buckets.delete(ip);
+      makeRoomInBuckets(buckets, currentMs);
       buckets.set(ip, { count: 1, resetAtMs: currentMs + windowMs });
       await next();
       return;
@@ -55,6 +68,8 @@ export function createRateLimiter(
       );
     }
     existing.count += 1;
+    buckets.delete(ip);
+    buckets.set(ip, existing);
     await next();
   };
 }

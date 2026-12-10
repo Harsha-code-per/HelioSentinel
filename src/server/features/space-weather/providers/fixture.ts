@@ -88,6 +88,7 @@ const FIXTURE_SNAPSHOT: SpaceWeatherSnapshot = {
     { timeTag: '2026-12-10T00:00:00Z', kp: 2.0, aRunning: 7, stationCount: 8 },
     { timeTag: '2026-12-10T03:00:00Z', kp: 2.33, aRunning: 9, stationCount: 8 },
   ],
+  degradedFeeds: [],
   dataMode: 'fixture',
   sources: ['NOAA Space Weather Prediction Center (Prepared Baseline Snapshot)'],
 };

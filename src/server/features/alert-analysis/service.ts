@@ -1,6 +1,6 @@
 /**
- * AlertAnalysisService orchestrating deterministic parsing, SHA-256 LRU caching, and Gemini enrichment.
- * Guarantees deterministic facts, impact severity levels, and safety floors cannot be overwritten.
+ * AlertAnalysisService orchestrating deterministic parsing, alert metadata lookup,
+ * SHA-256 LRU caching, and Gemini enrichment without overwriting deterministic severity floors.
  * @see docs/AI_PIPELINE.md
  */
 import { createHash } from 'node:crypto';
@@ -9,9 +9,11 @@ import {
   type AlertAnalysisRequest,
   type AlertAnalysisResponse,
 } from '../../../shared/schemas/alert-analysis.js';
+import type { SpaceWeatherAlertItem } from '../../../shared/schemas/space-weather.js';
 import { SERVER_LIMITS } from '../../config/limits.js';
 import { LruTtlCache } from '../../lib/cache.js';
-import type { AiExplainerResult, AlertExplainerPort } from '../../types/ports.js';
+import { logger } from '../../lib/logger.js';
+import type { AiExplainerResult, AlertExplainerPort, AlertLookupPort } from '../../types/ports.js';
 import {
   buildDeterministicAnalysis,
   evaluateSystemImpacts,
@@ -21,6 +23,7 @@ import {
 
 function hashAnalysisRequest(request: AlertAnalysisRequest): string {
   const payload = JSON.stringify({
+    alertId: request.alertId ?? null,
     alertText: request.alertText,
     audience: request.audience,
     language: request.language,
@@ -51,10 +54,9 @@ function mergeAiExplanation(params: {
     plainSummary: explanation.plainSummary,
     forecastContext: explanation.forecastContext,
     systemImpacts: mergedImpacts,
-    whatThisDoesNotMean:
-      explanation.whatThisDoesNotMean.length > 0
-        ? [...explanation.whatThisDoesNotMean]
-        : deterministic.whatThisDoesNotMean,
+    whatThisDoesNotMean: Array.from(
+      new Set([...deterministic.whatThisDoesNotMean, ...explanation.whatThisDoesNotMean]),
+    ),
     recommendedActions:
       explanation.recommendedActions.length > 0
         ? [...explanation.recommendedActions]
@@ -65,18 +67,38 @@ function mergeAiExplanation(params: {
 
 export class AlertAnalysisService {
   private readonly explainer: AlertExplainerPort;
+  private readonly alertLookup: AlertLookupPort | undefined;
   private readonly cache: LruTtlCache<AlertAnalysisResponse>;
 
-  /** Inject an AlertExplainerPort (Gemini or test fake) and optional cache instance. */
+  /** Inject an AlertExplainerPort, optional AlertLookupPort, and optional cache instance. */
   constructor(
     explainer: AlertExplainerPort,
+    alertLookup?: AlertLookupPort,
     cache: LruTtlCache<AlertAnalysisResponse> = new LruTtlCache<AlertAnalysisResponse>(
       SERVER_LIMITS.ANALYSIS_CACHE_MAX_ENTRIES,
       SERVER_LIMITS.ANALYSIS_CACHE_TTL_MS,
     ),
   ) {
     this.explainer = explainer;
+    this.alertLookup = alertLookup;
     this.cache = cache;
+  }
+
+  private async resolveSelectedAlert(
+    alertId: string | undefined,
+  ): Promise<SpaceWeatherAlertItem | undefined> {
+    if (!alertId || !this.alertLookup) {
+      return undefined;
+    }
+    try {
+      return await this.alertLookup.getAlertById(alertId);
+    } catch (error) {
+      logger.warn('Optional alert metadata lookup failed', {
+        alertId,
+        reason: error instanceof Error ? error.message : 'lookup_failed',
+      });
+      return undefined;
+    }
   }
 
   /** Analyse a space-weather bulletin with deterministic rules first, then AI enrichment. */
@@ -87,13 +109,15 @@ export class AlertAnalysisService {
       return { ...cached, provenance: { ...cached.provenance, cached: true } };
     }
 
-    const signals = parseBulletinSignals(request);
+    const matchedAlert = await this.resolveSelectedAlert(request.alertId);
+    const signals = parseBulletinSignals(request, matchedAlert);
     const deterministic = buildDeterministicAnalysis(request, signals);
     const aiResult = await this.explainer.explain(request, {
       severityCode: signals.severityCode,
       kpEstimate: signals.kpEstimate,
       auroraLatitudeDeg: signals.auroraLatitudeDeg,
       observedFacts: signals.observedFacts,
+      ...(matchedAlert ? { matchedAlert } : {}),
     });
 
     if (!aiResult) {

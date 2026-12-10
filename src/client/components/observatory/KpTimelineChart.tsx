@@ -1,10 +1,11 @@
 /**
  * Native accessible SVG bar chart displaying recent 3-hourly planetary Kp index readings.
- * Includes a toggleable HTML data table for full screen-reader and keyboard parity.
+ * Includes a toggleable HTML data table and an explicit unavailable state when NOAA Kp data drops.
  * @see ACCESSIBILITY.md
  */
 import { useState, type ReactElement } from 'react';
 import type { KpTimelinePoint } from '../../../shared/schemas/space-weather.js';
+import type { UiCopy } from '../../config/labels.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
 import { computeKpChartBars } from '../../lib/format.js';
 
@@ -23,17 +24,18 @@ function barFill(tone: 'ok' | 'warn' | 'bad'): string {
 
 function KpTableView({
   timeline,
+  headers,
 }: {
   readonly timeline: readonly KpTimelinePoint[];
+  readonly headers: UiCopy['tableHeaders'];
 }): ReactElement {
   return (
     <table className="data-table">
       <thead>
         <tr>
-          <th>Time (UTC)</th>
-          <th>Kp Index</th>
-          <th>A-Running</th>
-          <th>Stations</th>
+          {headers.map((head) => (
+            <th key={head}>{head}</th>
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -50,14 +52,20 @@ function KpTableView({
   );
 }
 
-function KpSvgChart({ timeline }: { readonly timeline: readonly KpTimelinePoint[] }): ReactElement {
+function KpSvgChart({
+  timeline,
+  copy,
+}: {
+  readonly timeline: readonly KpTimelinePoint[];
+  readonly copy: UiCopy;
+}): ReactElement {
   const bars = computeKpChartBars(timeline, CHART_WIDTH, CHART_HEIGHT);
   const stormLineY = 14 + (1 - 5 / 9) * (CHART_HEIGHT - 40);
   return (
     <svg
       viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
       role="img"
-      aria-label="Bar chart of recent 3-hourly planetary Kp index readings compared against the Kp 5 G1 storm threshold"
+      aria-label={copy.timelineAriaLabel}
     >
       <line
         x1={24}
@@ -69,7 +77,7 @@ function KpSvgChart({ timeline }: { readonly timeline: readonly KpTimelinePoint[
         strokeWidth={1.5}
       />
       <text x={28} y={stormLineY - 5} fill="#fbbf24" fontSize="11">
-        Kp 5 (G1 Storm Threshold)
+        {copy.timelineThresholdText}
       </text>
       {bars.map((bar) => (
         <g key={bar.timeTag}>
@@ -96,7 +104,25 @@ function KpSvgChart({ timeline }: { readonly timeline: readonly KpTimelinePoint[
   );
 }
 
-/** Render 24-hour Kp timeline as a native SVG chart with an accessible table view toggle. */
+function renderTimelineBody(
+  recent: readonly KpTimelinePoint[],
+  showTable: boolean,
+  copy: UiCopy,
+): ReactElement {
+  if (recent.length === 0) {
+    return (
+      <p className="error-banner" role="status">
+        {copy.timelineUnavailable}
+      </p>
+    );
+  }
+  if (showTable) {
+    return <KpTableView timeline={recent} headers={copy.tableHeaders} />;
+  }
+  return <KpSvgChart timeline={recent} copy={copy} />;
+}
+
+/** Render 24-hour Kp timeline as a native SVG chart with table toggle and empty-feed guard. */
 export function KpTimelineChart({ timeline }: KpTimelineChartProps): ReactElement {
   const { copy } = useLanguage();
   const [showTable, setShowTable] = useState(false);
@@ -110,22 +136,24 @@ export function KpTimelineChart({ timeline }: KpTimelineChartProps): ReactElemen
             {copy.timelineHeading}
           </h2>
           <p className="field-hint">
-            <span className="badge badge-neutral">{copy.observedBadge}</span> 3-hourly global
-            geomagnetic Kp index (0–9). Kp 5 marks a G1 Minor storm threshold.
+            <span className="badge badge-neutral">{copy.observedBadge}</span>{' '}
+            {copy.timelineSubtitle}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          aria-pressed={showTable}
-          onClick={() => {
-            setShowTable((prev) => !prev);
-          }}
-        >
-          {showTable ? copy.showChartLabel : copy.showTableLabel}
-        </button>
+        {recent.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-pressed={showTable}
+            onClick={() => {
+              setShowTable((prev) => !prev);
+            }}
+          >
+            {showTable ? copy.showChartLabel : copy.showTableLabel}
+          </button>
+        )}
       </div>
-      {showTable ? <KpTableView timeline={recent} /> : <KpSvgChart timeline={recent} />}
+      {renderTimelineBody(recent, showTable, copy)}
     </section>
   );
 }

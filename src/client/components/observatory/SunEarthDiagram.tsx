@@ -9,8 +9,8 @@ import type { Language } from '../../../shared/constants/space-weather.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
 
 interface SunEarthDiagramProps {
-  readonly currentKp: number;
-  readonly solarWindKms: number;
+  readonly currentKp: number | null;
+  readonly solarWindKms: number | null;
 }
 
 function buildDiagramStyle(activeIndex: number, currentKp: number) {
@@ -35,12 +35,12 @@ function SunEarthSvg({
   language,
 }: {
   readonly activeIndex: number;
-  readonly currentKp: number;
+  readonly currentKp: number | null;
   readonly stage: SunEarthStage | undefined;
   readonly language: Language;
 }): ReactElement {
-  const s = buildDiagramStyle(activeIndex, currentKp);
-  const label = `Sun-to-Earth magnetosphere diagram stage ${String(stage?.step ?? 1)}: ${stage?.title[language] ?? ''}`;
+  const s = buildDiagramStyle(activeIndex, currentKp ?? 0);
+  const label = `${String(stage?.step ?? 1)}: ${stage?.title[language] ?? ''}`;
 
   return (
     <svg viewBox="0 0 640 190" role="img" aria-label={label}>
@@ -89,6 +89,7 @@ function StageTabList({
   readonly language: Language;
   readonly onSelect: (index: number) => void;
 }): ReactElement {
+  const { copy } = useLanguage();
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === 'ArrowRight') {
       event.preventDefault();
@@ -100,7 +101,7 @@ function StageTabList({
   };
 
   return (
-    <div className="stage-tabs" role="tablist" aria-label="Sun to Earth space weather stages">
+    <div className="stage-tabs" role="tablist" aria-label={copy.learningHeading}>
       {SUN_EARTH_STAGES.map((item, idx) => (
         <button
           key={item.id}
@@ -130,6 +131,9 @@ export function SunEarthDiagram({ currentKp, solarWindKms }: SunEarthDiagramProp
   const { language, copy } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
   const stage = SUN_EARTH_STAGES[activeIndex] ?? SUN_EARTH_STAGES[0];
+  const windLabel =
+    solarWindKms === null ? copy.unavailableLabel : `${String(Math.round(solarWindKms))} km/s`;
+  const kpLabel = currentKp === null ? copy.unavailableLabel : currentKp.toFixed(1);
 
   return (
     <div>
@@ -137,8 +141,8 @@ export function SunEarthDiagram({ currentKp, solarWindKms }: SunEarthDiagramProp
         {copy.learningHeading}
       </h2>
       <p className="field-hint">
-        Current Solar Wind: <strong className="mono">{Math.round(solarWindKms)} km/s</strong> ·
-        Planetary Kp: <strong className="mono">{currentKp.toFixed(1)}</strong>
+        {copy.metricWind}: <strong className="mono">{windLabel}</strong> · {copy.metricKp}:{' '}
+        <strong className="mono">{kpLabel}</strong>
       </p>
       <StageTabList activeIndex={activeIndex} language={language} onSelect={setActiveIndex} />
       <SunEarthSvg

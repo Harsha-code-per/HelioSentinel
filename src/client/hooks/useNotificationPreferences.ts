@@ -56,7 +56,7 @@ export function evaluatePreferenceMatches(
     checkScaleMatch('Radiation Storm S', snapshot.currentScales.s.scale, prefs.minSScale),
   ].filter((item): item is string => item !== null);
 
-  if (snapshot.latestKp >= prefs.minKp) {
+  if (snapshot.latestKp !== null && snapshot.latestKp >= prefs.minKp) {
     candidates.push(`Planetary Kp ${snapshot.latestKp.toFixed(1)} ≥ ${prefs.minKp.toFixed(1)}`);
   }
   return candidates;

@@ -1,6 +1,7 @@
 /**
  * Live NOAA Space Weather Prediction Center (SWPC) provider using parallel timeout-bounded fetches.
- * Aggregates scales, alerts, solar wind speed/IMF, GOES X-ray flares, and Kp timeline.
+ * Aggregates scales, alerts, solar wind speed/IMF, GOES X-ray flares, and Kp timeline,
+ * representing missing optional feeds explicitly as null instead of masking them as 0.
  * @see PROBLEM_ALIGNMENT.md
  */
 import type { SpaceWeatherSnapshot } from '../../../../shared/schemas/space-weather.js';
@@ -26,14 +27,20 @@ function firstObject(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 }
 
-function safeNonNegative(value: unknown, fallback = 0): number {
-  const num = Number(value ?? fallback);
-  return Number.isFinite(num) ? Math.max(0, num) : fallback;
+function optionalNonNegative(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.max(0, num) : null;
 }
 
-function safeSigned(value: unknown, fallback = 0): number {
-  const num = Number(value ?? fallback);
-  return Number.isFinite(num) ? num : fallback;
+function optionalSigned(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
 }
 
 async function fetchOptionalFeed(url: string, label: string): Promise<unknown> {
@@ -46,6 +53,43 @@ async function fetchOptionalFeed(url: string, label: string): Promise<unknown> {
     });
     return null;
   }
+}
+
+interface RawFeedBundle {
+  readonly windRaw: unknown;
+  readonly magRaw: unknown;
+  readonly flareRaw: unknown;
+  readonly kpRaw: unknown;
+  readonly scales: ReturnType<typeof parseNoaaScales>;
+  readonly kpTimeline: ReturnType<typeof parseKpTimeline>;
+  readonly alerts: ReturnType<typeof parseNoaaAlerts>;
+}
+
+function buildSnapshotFromFeeds(bundle: RawFeedBundle): SpaceWeatherSnapshot {
+  const wind = firstObject(bundle.windRaw);
+  const mag = firstObject(bundle.magRaw);
+  const flare = firstObject(bundle.flareRaw);
+  return {
+    observedAtUtc: bundle.scales.observedAtUtc,
+    solarWindSpeedKms: bundle.windRaw === null ? null : optionalNonNegative(wind.proton_speed),
+    bzGsmNt: bundle.magRaw === null ? null : optionalSigned(mag.bz_gsm),
+    btNt: bundle.magRaw === null ? null : optionalNonNegative(mag.bt),
+    latestFlareClass: resolveFlareField(flare.current_class, bundle.flareRaw === null),
+    latestFlareMaxClass: resolveFlareField(flare.max_class, bundle.flareRaw === null),
+    latestFlareTimeUtc:
+      typeof flare.time_tag === 'string' ? flare.time_tag : bundle.scales.observedAtUtc,
+    latestKp: bundle.kpTimeline.at(-1)?.kp ?? null,
+    currentScales: bundle.scales.currentScales,
+    forecastDays: bundle.scales.forecastDays,
+    alerts: bundle.alerts,
+    kpTimeline: bundle.kpTimeline,
+    degradedFeeds: collectDegradedFeeds(bundle),
+    dataMode: 'live',
+    sources: [
+      'NOAA Space Weather Prediction Center (services.swpc.noaa.gov)',
+      'NOAA GOES Primary X-Ray Sensor',
+    ],
+  };
 }
 
 export class NoaaSwpcProvider implements SpaceWeatherProvider {
@@ -62,31 +106,35 @@ export class NoaaSwpcProvider implements SpaceWeatherProvider {
       fetchOptionalFeed(SWPC_URLS.KP_INDEX, 'kp-index'),
     ]);
 
-    const scales = parseNoaaScales(scalesRaw);
-    const kpTimeline = parseKpTimeline(kpRaw, SERVER_LIMITS.MAX_KP_TIMELINE_POINTS);
-    const wind = firstObject(windRaw);
-    const mag = firstObject(magRaw);
-    const flare = firstObject(flareRaw);
-
-    return {
-      observedAtUtc: scales.observedAtUtc,
-      solarWindSpeedKms: safeNonNegative(wind.proton_speed),
-      bzGsmNt: safeSigned(mag.bz_gsm),
-      btNt: safeNonNegative(mag.bt),
-      latestFlareClass: typeof flare.current_class === 'string' ? flare.current_class : 'A0.0',
-      latestFlareMaxClass: typeof flare.max_class === 'string' ? flare.max_class : 'A0.0',
-      latestFlareTimeUtc:
-        typeof flare.time_tag === 'string' ? flare.time_tag : scales.observedAtUtc,
-      latestKp: kpTimeline.at(-1)?.kp ?? 0,
-      currentScales: scales.currentScales,
-      forecastDays: scales.forecastDays,
+    return buildSnapshotFromFeeds({
+      windRaw,
+      magRaw,
+      flareRaw,
+      kpRaw,
+      scales: parseNoaaScales(scalesRaw),
+      kpTimeline: parseKpTimeline(kpRaw, SERVER_LIMITS.MAX_KP_TIMELINE_POINTS),
       alerts: parseNoaaAlerts(alertsRaw, SERVER_LIMITS.MAX_ALERTS_RETURNED),
-      kpTimeline,
-      dataMode: 'live',
-      sources: [
-        'NOAA Space Weather Prediction Center (services.swpc.noaa.gov)',
-        'NOAA GOES Primary X-Ray Sensor',
-      ],
-    };
+    });
   }
+}
+
+function resolveFlareField(raw: unknown, feedMissing: boolean): string {
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    return raw;
+  }
+  return feedMissing ? 'Unavailable' : 'A0.0';
+}
+
+function collectDegradedFeeds(feeds: {
+  readonly windRaw: unknown;
+  readonly magRaw: unknown;
+  readonly flareRaw: unknown;
+  readonly kpRaw: unknown;
+}): string[] {
+  const missing: string[] = [];
+  if (feeds.windRaw === null) missing.push('solar-wind-speed');
+  if (feeds.magRaw === null) missing.push('solar-wind-mag-field');
+  if (feeds.flareRaw === null) missing.push('goes-xray-flares');
+  if (feeds.kpRaw === null) missing.push('kp-index');
+  return missing;
 }

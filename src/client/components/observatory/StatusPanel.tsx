@@ -1,12 +1,13 @@
 /**
  * Status display showing NOAA R/S/G severity meters, live telemetry, and 3-day official forecasts.
- * Clearly separates observed measurements from official forecast probabilities.
+ * Clearly separates observed measurements from official forecast probabilities and marks missing feeds explicitly.
  * @see ACCESSIBILITY.md
  */
 import { RefreshCw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { NOAA_SCALE_DEFINITIONS } from '../../../shared/constants/noaa-scales.js';
 import type { SpaceWeatherSnapshot } from '../../../shared/schemas/space-weather.js';
+import type { UiCopy } from '../../config/labels.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
 import { formatUtcAndLocal } from '../../lib/format.js';
 
@@ -59,34 +60,57 @@ function ScaleCard({
   );
 }
 
+function formatMetricOrUnavailable(formatted: string | null, unavailableLabel: string): string {
+  return formatted ?? unavailableLabel;
+}
+
 function TelemetryMetricsStrip({
   snapshot,
-  observedBadge,
+  copy,
 }: {
   readonly snapshot: SpaceWeatherSnapshot;
-  readonly observedBadge: string;
+  readonly copy: UiCopy;
 }): ReactElement {
+  const kpText = formatMetricOrUnavailable(
+    snapshot.latestKp === null ? null : `${snapshot.latestKp.toFixed(2)} / 9`,
+    copy.unavailableLabel,
+  );
+  const windText = formatMetricOrUnavailable(
+    snapshot.solarWindSpeedKms === null
+      ? null
+      : `${String(Math.round(snapshot.solarWindSpeedKms))} km/s`,
+    copy.unavailableLabel,
+  );
+  const imfText = formatMetricOrUnavailable(
+    snapshot.bzGsmNt !== null && snapshot.btNt !== null
+      ? `${snapshot.bzGsmNt.toFixed(1)} / ${snapshot.btNt.toFixed(1)} nT`
+      : null,
+    copy.unavailableLabel,
+  );
+  const flareText =
+    snapshot.latestFlareClass === 'Unavailable'
+      ? copy.unavailableLabel
+      : `${snapshot.latestFlareClass} (${copy.peakLabel} ${snapshot.latestFlareMaxClass})`;
+
   return (
     <div className="metrics-strip">
       <div className="metric-box">
-        <span className="metric-label">Planetary Kp ({observedBadge})</span>
-        <span className="metric-val">{snapshot.latestKp.toFixed(2)} / 9</span>
-      </div>
-      <div className="metric-box">
-        <span className="metric-label">Solar Wind Speed</span>
-        <span className="metric-val">{Math.round(snapshot.solarWindSpeedKms)} km/s</span>
-      </div>
-      <div className="metric-box">
-        <span className="metric-label">IMF Bz / Bt</span>
-        <span className="metric-val">
-          {snapshot.bzGsmNt.toFixed(1)} / {snapshot.btNt.toFixed(1)} nT
+        <span className="metric-label">
+          {copy.metricKp} ({copy.observedBadge})
         </span>
+        <span className="metric-val">{kpText}</span>
       </div>
       <div className="metric-box">
-        <span className="metric-label">GOES X-Ray Flare</span>
-        <span className="metric-val">
-          {snapshot.latestFlareClass} (peak {snapshot.latestFlareMaxClass})
-        </span>
+        <span className="metric-label">{copy.metricWind}</span>
+        <span className="metric-val">{windText}</span>
+      </div>
+      <div className="metric-box">
+        <span className="metric-label">{copy.metricImf}</span>
+        <span className="metric-val">{imfText}</span>
+      </div>
+      <div className="metric-box">
+        <span className="metric-label">{copy.metricFlare}</span>
+        <span className="metric-val">{flareText}</span>
       </div>
     </div>
   );
@@ -111,17 +135,24 @@ export function StatusPanel({
           <p className="field-hint">
             <span className="badge badge-neutral">{copy.observedBadge}</span>{' '}
             <span className="mono">{formattedTime.utc}</span> ({formattedTime.local}) ·{' '}
-            <span>Mode: {snapshot.dataMode}</span>
+            <span>
+              {copy.modeLabel}: {snapshot.dataMode}
+            </span>
           </p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={onRefresh}>
           <RefreshCw size={16} aria-hidden="true" />
-          <span>Refresh feed</span>
+          <span>{copy.refreshFeed}</span>
         </button>
       </div>
       {preferenceMatches.length > 0 && (
         <div className="error-banner" role="status">
-          <strong>Notification Threshold Matched:</strong> {preferenceMatches.join(' · ')}
+          <strong>{copy.thresholdMatchedLabel}</strong> {preferenceMatches.join(' · ')}
+        </div>
+      )}
+      {snapshot.degradedFeeds.length > 0 && (
+        <div className="error-banner" role="status">
+          <strong>{copy.degradedFeedNotice}</strong> {snapshot.degradedFeeds.join(', ')}
         </div>
       )}
       <div className="scales-grid">
@@ -129,7 +160,7 @@ export function StatusPanel({
         <ScaleCard kind="S" scale={snapshot.currentScales.s.scale} />
         <ScaleCard kind="G" scale={snapshot.currentScales.g.scale} />
       </div>
-      <TelemetryMetricsStrip snapshot={snapshot} observedBadge={copy.observedBadge} />
+      <TelemetryMetricsStrip snapshot={snapshot} copy={copy} />
       {snapshot.forecastDays.length > 0 && (
         <div className="forecast-strip">
           <span className="badge badge-neutral">{copy.forecastBadge}</span>{' '}
@@ -137,7 +168,7 @@ export function StatusPanel({
             {snapshot.forecastDays
               .map(
                 (d) =>
-                  `${d.dateStamp}: G${String(d.g.scale)} · R minor ${String(d.r.minorProb ?? 0)}%`,
+                  `${d.dateStamp}: G${String(d.g.scale)} · ${copy.rMinorLabel} ${String(d.r.minorProb ?? 0)}%`,
               )
               .join('  |  ')}
           </span>

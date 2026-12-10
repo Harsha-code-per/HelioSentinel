@@ -18,6 +18,7 @@ import { securityHeadersMiddleware } from './middleware/security-headers.js';
 
 interface AppDependencies {
   readonly allowedOrigins: readonly string[];
+  readonly requireOriginHeader?: boolean;
   readonly spaceWeatherService: SpaceWeatherService;
   readonly alertAnalysisService: AlertAnalysisService;
   readonly aiEnabled: boolean;
@@ -31,7 +32,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.onError(errorHandler);
   app.use('*', compress());
   app.use('*', securityHeadersMiddleware);
-  app.use('/api/*', createOriginGuard(deps.allowedOrigins));
+  app.use('/api/*', createOriginGuard(deps.allowedOrigins, deps.requireOriginHeader ?? false));
   app.use('/api/*', createBodyLimitMiddleware());
 
   app.get('/api/health', (context) =>

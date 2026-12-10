@@ -5,6 +5,7 @@
  */
 import { useId, useState, type ReactElement } from 'react';
 import type { NotificationPreferences } from '../../../shared/schemas/alert-analysis.js';
+import type { UiCopy } from '../../config/labels.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
 
 interface PreferencesPanelProps {
@@ -53,9 +54,11 @@ function ScaleThresholdSelect({
 
 function ThresholdControls({
   prefs,
+  copy,
   onUpdate,
 }: {
   readonly prefs: NotificationPreferences;
+  readonly copy: UiCopy;
   readonly onUpdate: (patch: Partial<NotificationPreferences>) => void;
 }): ReactElement {
   return (
@@ -68,10 +71,10 @@ function ThresholdControls({
             onUpdate({ enabled: event.target.checked });
           }}
         />
-        <span>Enable threshold alerts</span>
+        <span>{copy.prefsEnable}</span>
       </label>
       <ScaleThresholdSelect
-        label="Min Geomagnetic (G)"
+        label={copy.prefsMinG}
         prefix="G"
         values={[1, 2, 3, 4, 5]}
         selected={prefs.minGScale}
@@ -80,7 +83,7 @@ function ThresholdControls({
         }}
       />
       <ScaleThresholdSelect
-        label="Min Radio Blackout (R)"
+        label={copy.prefsMinR}
         prefix="R"
         values={[1, 2, 3, 4, 5]}
         selected={prefs.minRScale}
@@ -89,7 +92,16 @@ function ThresholdControls({
         }}
       />
       <ScaleThresholdSelect
-        label="Min Planetary Kp"
+        label={copy.prefsMinS}
+        prefix="S"
+        values={[1, 2, 3, 4, 5]}
+        selected={prefs.minSScale}
+        onChange={(minSScale) => {
+          onUpdate({ minSScale });
+        }}
+      />
+      <ScaleThresholdSelect
+        label={copy.prefsMinKp}
         prefix="Kp "
         values={[3, 4, 5, 6, 7, 8]}
         selected={prefs.minKp}
@@ -113,8 +125,8 @@ export function PreferencesPanel({
   const handleTest = () => {
     const summary =
       currentMatches.length > 0
-        ? `Alert active now: ${currentMatches.join(', ')}`
-        : `No current threshold exceeded (watching G≥${String(prefs.minGScale)}, R≥${String(prefs.minRScale)}, Kp≥${String(prefs.minKp)}).`;
+        ? `${copy.prefsActiveNow} ${currentMatches.join(', ')}`
+        : `${copy.prefsNoneExceeded} (G≥${String(prefs.minGScale)}, R≥${String(prefs.minRScale)}, S≥${String(prefs.minSScale)}, Kp≥${String(prefs.minKp)}).`;
     setTestStatus(summary);
   };
 
@@ -125,15 +137,13 @@ export function PreferencesPanel({
           <h2 id="prefs-heading" className="panel-title">
             {copy.prefsHeading}
           </h2>
-          <p className="field-hint">
-            Saved locally in your browser; highlights matching live NOAA conditions immediately.
-          </p>
+          <p className="field-hint">{copy.prefsSubtitle}</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={handleTest}>
-          Check current conditions
+          {copy.prefsCheckNow}
         </button>
       </div>
-      <ThresholdControls prefs={prefs} onUpdate={onUpdate} />
+      <ThresholdControls prefs={prefs} copy={copy} onUpdate={onUpdate} />
       {testStatus && (
         <p className="field-hint" role="status">
           {testStatus}

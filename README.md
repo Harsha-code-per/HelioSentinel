@@ -113,9 +113,15 @@ flowchart LR
 
 ## Assumptions
 
-- Public NOAA SWPC JSON endpoints (`services.swpc.noaa.gov`) are accessible in production; when unreachable or rate-limited, `ResilientSpaceWeatherProvider` falls back to the verified prepared snapshot (`dataMode: 'fixture'`) and labels the mode transparently.
+- Public NOAA SWPC JSON endpoints (`services.swpc.noaa.gov`) are accessible in production; when unreachable or rate-limited, `ResilientSpaceWeatherProvider` falls back to the verified prepared snapshot (`dataMode: 'fixture'`) and labels missing auxiliary telemetry explicitly as `Unavailable` (never masking feed outages as `0 Kp`).
 - If `GEMINI_API_KEY` is omitted, the application operates deterministically using localized rule-based explanations (`explanationSource: 'deterministic_rules'`).
 - Submitted bulletins are transient and never stored in a database.
+
+### Why Not Just Paste Alerts Into a General Chatbot?
+
+- **Grounded Live Telemetry:** HelioSentinel fetches 6 live NOAA SWPC and GOES X-ray endpoints with explicit UTC/local provenance and `alertId` metadata linking before analysis starts.
+- **Non-Alarmist Safety Floors:** Deterministic TypeScript rules compute `R/S/G`, `Kp`, aurora latitude bounds, and the 4-system technology impact matrix before AI runs—Gemini adapts explanation clarity, never severity levels or outage certainty.
+- **Zero-Key Deterministic Continuity:** When quotas or network calls fail, users immediately receive calibrated English or Hindi guidance from deterministic domain rules.
 
 ---
 
@@ -126,7 +132,7 @@ flowchart LR
 | Code Quality      | [CODE_QUALITY.md](CODE_QUALITY.md), [docs/DECISIONS.md](docs/DECISIONS.md)               | `eslint.config.js`, `src/server/bootstrap.ts`, `src/shared/schemas/`                   |
 | Security          | [SECURITY.md](SECURITY.md)                                                               | `src/server/middleware/`, `src/server/config/security-policy.ts`, `prompt.ts`          |
 | Efficiency        | [EFFICIENCY.md](EFFICIENCY.md)                                                           | `src/server/lib/cache.ts`, `src/client/App.tsx`, `KpTimelineChart.tsx`                 |
-| Testing           | [TESTING.md](TESTING.md)                                                                 | `tests/` (39 tests in 17 files), `e2e/observatory.spec.ts`, `.github/workflows/ci.yml` |
+| Testing           | [TESTING.md](TESTING.md)                                                                 | `tests/` (43 tests in 17 files), `e2e/observatory.spec.ts`, `.github/workflows/ci.yml` |
 | Accessibility     | [ACCESSIBILITY.md](ACCESSIBILITY.md)                                                     | `src/client/styles/base.css`, `BulletinForm.tsx`, `SunEarthDiagram.tsx`                |
 | Problem Alignment | [PROBLEM_ALIGNMENT.md](PROBLEM_ALIGNMENT.md), [docs/AI_PIPELINE.md](docs/AI_PIPELINE.md) | `src/server/features/space-weather/`, `src/server/features/alert-analysis/`            |
 
@@ -197,7 +203,7 @@ src/
   client/            App.tsx, components/, config/, hooks/, lib/, pages/, styles/
   server/            app.ts, bootstrap.ts, index.ts, config/, features/, lib/, middleware/, services/, types/
   shared/            constants/, schemas/
-tests/               mirrors src/ (17 test files, 39 tests)
+tests/               mirrors src/ (17 test files, 43 tests)
 ```
 
 ---

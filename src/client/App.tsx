@@ -16,11 +16,11 @@ const ObservatoryWorkspace = lazy(() =>
   import('./pages/ObservatoryPage.js').then((mod) => ({ default: mod.ObservatoryPage })),
 );
 
-function WorkspaceLoader(): ReactElement {
+function WorkspaceLoader({ label }: { readonly label: string }): ReactElement {
   return (
     <main id="main" tabIndex={-1} className="site-width observatory-main" aria-busy="true">
       <section className="panel">
-        <p>Loading Observatory workspace…</p>
+        <p>{label}</p>
       </section>
     </main>
   );
@@ -28,7 +28,7 @@ function WorkspaceLoader(): ReactElement {
 
 /** Render HelioSentinel shell with Landing overview and code-split Observatory dashboard. */
 export function App(): ReactElement {
-  const { route, exampleId, navigate } = useRoute();
+  const { route, exampleId, navCount, navigate } = useRoute();
   const [language, setLanguage] = useState<Language>('en');
   const weather = useSpaceWeather();
   const copy = getUiCopy(language);
@@ -37,17 +37,24 @@ export function App(): ReactElement {
     document.documentElement.lang = language;
   }, [language]);
 
+  useEffect(() => {
+    if (navCount > 0 && route === 'landing') {
+      document.getElementById('main')?.focus();
+    }
+  }, [navCount, route]);
+
   return (
     <LanguageContext.Provider value={{ language, setLanguage, copy }}>
       <SiteHeader route={route} onNavigate={navigate} />
       {route === 'landing' ? (
         <LandingPage onNavigate={navigate} />
       ) : (
-        <Suspense fallback={<WorkspaceLoader />}>
+        <Suspense fallback={<WorkspaceLoader label={copy.loadingWorkspace} />}>
           <ObservatoryWorkspace
             weatherState={weather.state}
             onRefresh={weather.refresh}
             initialExampleId={exampleId}
+            navCount={navCount}
           />
         </Suspense>
       )}

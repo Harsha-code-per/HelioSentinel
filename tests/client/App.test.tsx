@@ -69,7 +69,7 @@ describe('HelioSentinel UI end-to-end component flow', () => {
               auroraLatitudeDeg: 53.8,
               provenance: {
                 explanationSource: 'gemini',
-                modelUsed: 'gemini-2.5-flash-lite',
+                modelUsed: 'gemini-3.5-flash-lite',
                 cached: false,
                 disclaimer: 'Grounded in NOAA data.',
               },

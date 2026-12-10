@@ -45,21 +45,21 @@ const VALID_JSON = JSON.stringify({
 
 describe('GeminiAlertExplainer', () => {
   it('returns null cleanly when API key is empty', async () => {
-    const explainer = new GeminiAlertExplainer('', ['gemini-2.5-flash-lite']);
+    const explainer = new GeminiAlertExplainer('', ['gemini-3.5-flash-lite']);
     await expect(explainer.explain(BASE_REQ, BASE_CTX)).resolves.toBeNull();
   });
 
   it('passes structured output schema, temperature 0.2, and AbortSignal timeout to @google/genai SDK', async () => {
     generateContentMock.mockResolvedValueOnce({ text: VALID_JSON });
-    const explainer = new GeminiAlertExplainer('test-api-key', ['gemini-2.5-flash-lite']);
+    const explainer = new GeminiAlertExplainer('test-api-key', ['gemini-3.5-flash-lite']);
     const result = await explainer.explain(BASE_REQ, BASE_CTX);
-    expect(result?.modelUsed).toBe('gemini-2.5-flash-lite');
+    expect(result?.modelUsed).toBe('gemini-3.5-flash-lite');
     expect(generateContentMock).toHaveBeenCalledTimes(1);
     const firstCall = generateContentMock.mock.calls[0]?.[0] as {
       model: string;
       config: { temperature: number; responseMimeType: string };
     };
-    expect(firstCall.model).toBe('gemini-2.5-flash-lite');
+    expect(firstCall.model).toBe('gemini-3.5-flash-lite');
     expect(firstCall.config.temperature).toBe(0.2);
     expect(firstCall.config.responseMimeType).toBe('application/json');
     expect(Type.OBJECT).toBe('OBJECT');
@@ -77,11 +77,11 @@ describe('GeminiAlertExplainer', () => {
     };
     const explainer = new GeminiAlertExplainer(
       'key',
-      ['bad-empty', 'bad-json', 'bad-schema', 'gemini-2.5-flash'],
+      ['bad-empty', 'bad-json', 'bad-schema', 'gemini-3.5-flash'],
       runner,
     );
     const result = await explainer.explain(BASE_REQ, BASE_CTX);
-    expect(result?.modelUsed).toBe('gemini-2.5-flash');
+    expect(result?.modelUsed).toBe('gemini-3.5-flash');
     expect(result?.explanation.headline).toBe('Moderate G2 Geomagnetic Watch');
   });
 

@@ -1,5 +1,6 @@
 /**
- * State-machine hook driving POST /api/alert-analysis and focus management on result arrival.
+ * State-machine hook driving POST /api/alert-analysis and preserving the last request
+ * so switching language can cleanly refresh any displayed analysis.
  * @see ACCESSIBILITY.md
  */
 import { useCallback, useState } from 'react';
@@ -12,7 +13,11 @@ import { submitAlertAnalysis } from '../lib/api.js';
 export type AlertAnalysisState =
   | { readonly status: 'idle' }
   | { readonly status: 'loading' }
-  | { readonly status: 'done'; readonly result: AlertAnalysisResponse }
+  | {
+      readonly status: 'done';
+      readonly result: AlertAnalysisResponse;
+      readonly lastRequest: AlertAnalysisRequest;
+    }
   | { readonly status: 'error'; readonly message: string };
 
 /** Submit bulletin text + user context and manage analysis lifecycle state. */
@@ -27,7 +32,7 @@ export function useAlertAnalysis(): {
     setState({ status: 'loading' });
     try {
       const result = await submitAlertAnalysis(request);
-      setState({ status: 'done', result });
+      setState({ status: 'done', result, lastRequest: request });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Analysis failed. Please check your input.';

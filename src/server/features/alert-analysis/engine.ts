@@ -3,24 +3,14 @@
  * Zero I/O: every AI response is grounded by facts computed here.
  * @see PROBLEM_ALIGNMENT.md
  */
-import {
-  SPACE_WEATHER_THRESHOLDS,
-  TECH_SYSTEM_KEYS,
-  type ImpactLevel,
-  type Language,
-  type TechSystemKey,
-} from '../../../shared/constants/space-weather.js';
+import { SPACE_WEATHER_THRESHOLDS } from '../../../shared/constants/space-weather.js';
 import type {
   AlertAnalysisRequest,
   AlertAnalysisResponse,
-  SystemImpact,
 } from '../../../shared/schemas/alert-analysis.js';
-import {
-  AUDIENCE_TIPS,
-  buildFallbackSummaryCopy,
-  SAFETY_NON_CLAIMS,
-  SYSTEM_IMPACT_COPY,
-} from './impact-table.js';
+import type { SpaceWeatherAlertItem } from '../../../shared/schemas/space-weather.js';
+import { evaluateSystemImpacts } from './evaluator.js';
+import { AUDIENCE_TIPS, buildFallbackSummaryCopy, SAFETY_NON_CLAIMS } from './impact-table.js';
 
 export interface ParsedSignals {
   readonly rScale: number;
@@ -96,23 +86,56 @@ function resolveScaleValues(request: AlertAnalysisRequest) {
   return { text, rScale, sScale, gScale, kpEstimate, solarWindKms };
 }
 
-/** Extract numeric scales, Kp, wind speed, and factual observations from bulletin text. */
-export function parseBulletinSignals(request: AlertAnalysisRequest): ParsedSignals {
-  const { text, rScale, sScale, gScale, kpEstimate, solarWindKms } = resolveScaleValues(request);
-  const flareClass = /\b([XMCBA]\d+(?:\.\d+)?)\b/.exec(text)?.[1] ?? null;
-  const mentionsElectronFlux = /electron|ALTEF3|pfu/i.test(text);
-  const isForecastOrWatch = /\b(WATCH|WARNING|PREDICTED|FORECAST)\b/i.test(text);
-  const severityCode = buildSeverityCode(rScale, sScale, gScale);
-  const auroraLatitudeDeg = computeAuroraLatitude(kpEstimate);
-  const observedFacts = [
-    `NOAA severity extracted: ${severityCode}`,
-    `Estimated Kp index: ${kpEstimate.toFixed(1)} (aurora oval ~${String(auroraLatitudeDeg)}° latitude)`,
-    `Solar wind reference: ~${String(solarWindKms)} km/s`,
-    ...(flareClass ? [`Flare class noted: ${flareClass}`] : []),
-    ...(mentionsElectronFlux
+function buildObservedFacts(params: {
+  readonly severityCode: string;
+  readonly kpEstimate: number;
+  readonly auroraLatitudeDeg: number;
+  readonly solarWindKms: number;
+  readonly flareClass: string | null;
+  readonly mentionsElectronFlux: boolean;
+  readonly matchedAlert: SpaceWeatherAlertItem | undefined;
+}): string[] {
+  const matchedLines = params.matchedAlert
+    ? [
+        `Selected bulletin: ${params.matchedAlert.title} (${params.matchedAlert.id}, ${params.matchedAlert.provenance})`,
+        `Verified bulletin timestamp: ${params.matchedAlert.issuedAtUtc} (${params.matchedAlert.source})`,
+      ]
+    : [];
+  return [
+    ...matchedLines,
+    `NOAA severity extracted: ${params.severityCode}`,
+    `Estimated Kp index: ${params.kpEstimate.toFixed(1)} (aurora oval ~${String(params.auroraLatitudeDeg)}° latitude)`,
+    `Solar wind reference: ~${String(params.solarWindKms)} km/s`,
+    ...(params.flareClass ? [`Flare class noted: ${params.flareClass}`] : []),
+    ...(params.mentionsElectronFlux
       ? ['Energetic 2 MeV electron flux threshold mentioned (>1,000 pfu).']
       : []),
   ];
+}
+
+/** Extract numeric scales, Kp, wind speed, and factual observations from bulletin text. */
+export function parseBulletinSignals(
+  request: AlertAnalysisRequest,
+  matchedAlert?: SpaceWeatherAlertItem,
+): ParsedSignals {
+  const { text, rScale, sScale, gScale, kpEstimate, solarWindKms } = resolveScaleValues(request);
+  const flareClass = /\b([XMCBA]\d+(?:\.\d+)?)\b/.exec(text)?.[1] ?? null;
+  const mentionsElectronFlux = /electron|ALTEF3|pfu/i.test(text);
+  const isForecastOrWatch =
+    matchedAlert?.provenance === 'official_forecast' ||
+    /\b(WATCH|WARNING|PREDICTED|FORECAST)\b/i.test(text);
+  const severityCode = buildSeverityCode(rScale, sScale, gScale);
+  const auroraLatitudeDeg = computeAuroraLatitude(kpEstimate);
+  const observedFacts = buildObservedFacts({
+    severityCode,
+    kpEstimate,
+    auroraLatitudeDeg,
+    solarWindKms,
+    flareClass,
+    mentionsElectronFlux,
+    matchedAlert,
+  });
+
   return {
     rScale,
     sScale,
@@ -126,67 +149,6 @@ export function parseBulletinSignals(request: AlertAnalysisRequest): ParsedSigna
     isForecastOrWatch,
     observedFacts,
   };
-}
-
-function scaleToImpactLevel(value: number): ImpactLevel {
-  if (value >= 3) return 'elevated';
-  if (value === 2) return 'caution';
-  if (value === 1) return 'watch';
-  return 'nominal';
-}
-
-function kpToTier(kp: number): number {
-  if (kp >= 7) return 3;
-  if (kp >= 5) return 2;
-  return kp >= 4 ? 1 : 0;
-}
-
-function resolveSystemLevel(system: TechSystemKey, signals: ParsedSignals): ImpactLevel {
-  if (system === 'hf_radio') {
-    return scaleToImpactLevel(
-      Math.max(signals.rScale, signals.sScale, signals.gScale >= 3 ? 2 : 0),
-    );
-  }
-  if (system === 'gps_navigation') {
-    return scaleToImpactLevel(
-      Math.max(signals.gScale, kpToTier(signals.kpEstimate), signals.rScale >= 3 ? 1 : 0),
-    );
-  }
-  if (system === 'satellites') {
-    return scaleToImpactLevel(
-      Math.max(signals.sScale, signals.gScale, signals.mentionsElectronFlux ? 1 : 0),
-    );
-  }
-  return scaleToImpactLevel(signals.gScale >= 4 ? 3 : signals.gScale);
-}
-
-function buildConfidenceNote(level: ImpactLevel, isForecast: boolean, language: Language): string {
-  if (level === 'nominal') {
-    return language === 'hi'
-      ? 'आधिकारिक NOAA पैमाने के अनुसार सामान्य स्थिति।'
-      : 'Baseline confidence from NOAA R/S/G thresholds.';
-  }
-  if (isForecast) {
-    return language === 'hi'
-      ? 'पूर्वानुमान/निगरानी आधारित सावधानी (निश्चित नहीं)।'
-      : 'Forecast watch only — not a confirmed local outage.';
-  }
-  return language === 'hi'
-    ? 'प्रेक्षित अंतरिक्ष मौसम स्तर के अनुसार संभावित प्रभाव।'
-    : 'Cautious possibility based on observed NOAA scale.';
-}
-
-/** Compute deterministic, cautious technology impacts across the four everyday systems. */
-export function evaluateSystemImpacts(signals: ParsedSignals, language: Language): SystemImpact[] {
-  return TECH_SYSTEM_KEYS.map((system) => {
-    const level = resolveSystemLevel(system, signals);
-    return {
-      system,
-      level,
-      summary: SYSTEM_IMPACT_COPY[system][level][language],
-      confidenceNote: buildConfidenceNote(level, signals.isForecastOrWatch, language),
-    };
-  });
 }
 
 /** Build a complete localized, audience-aware fallback analysis when Gemini is unavailable. */
@@ -219,3 +181,5 @@ export function buildDeterministicAnalysis(
     },
   };
 }
+
+export { evaluateSystemImpacts };

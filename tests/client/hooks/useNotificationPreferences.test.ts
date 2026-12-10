@@ -34,6 +34,13 @@ describe('evaluatePreferenceMatches and useNotificationPreferences', () => {
         activeSnap,
       ),
     ).toEqual([]);
+
+    expect(
+      evaluatePreferenceMatches(
+        { enabled: true, minGScale: 1, minRScale: 1, minSScale: 1, minKp: 5 },
+        { ...snap, latestKp: null },
+      ),
+    ).toEqual([]);
   });
 
   it('handles corrupt localStorage gracefully without crashing', () => {

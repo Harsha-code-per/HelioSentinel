@@ -1,19 +1,21 @@
 /**
  * Plain-language alert analysis result card showing verdict, 4 everyday system impacts, and safety box.
- * Uses semantic headings, text + badge status pairs, and focusable result heading.
+ * Handles clipboard write permission failures safely and localizes all provenance labels.
  * @see ACCESSIBILITY.md
  */
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import type { ImpactLevel } from '../../../shared/constants/space-weather.js';
 import type { AlertAnalysisResponse } from '../../../shared/schemas/alert-analysis.js';
-import type { AlertAnalysisState } from '../../hooks/useAlertAnalysis.js';
 import type { UiCopy } from '../../config/labels.js';
+import type { AlertAnalysisState } from '../../hooks/useAlertAnalysis.js';
 import { useLanguage } from '../../hooks/useLanguage.js';
+import { logClientWarn } from '../../lib/logger.js';
 
-interface AlertResultPanelProps {
+interface ResultPanelProps {
   readonly result: AlertAnalysisResponse;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
+  readonly onReset: () => void;
 }
 
 function impactBadgeClass(level: ImpactLevel): string {
@@ -22,27 +24,31 @@ function impactBadgeClass(level: ImpactLevel): string {
   return 'badge-ok';
 }
 
-function ResultHeader({
-  result,
-  copy,
-  headingRef,
-}: {
-  readonly result: AlertAnalysisResponse;
-  readonly copy: UiCopy;
-  readonly headingRef: RefObject<HTMLHeadingElement | null>;
-}): ReactElement {
-  const [copied, setCopied] = useState(false);
+function resolveCopyLabel(copyState: 'idle' | 'copied' | 'failed', copy: UiCopy): string {
+  if (copyState === 'copied') return copy.copiedLabel;
+  if (copyState === 'failed') return copy.copyFailedLabel;
+  return copy.copySummary;
+}
+
+function ResultHeader({ result, headingRef, onReset }: ResultPanelProps): ReactElement {
+  const { copy } = useLanguage();
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const sourceLabel =
     result.provenance.explanationSource === 'gemini'
       ? `Gemini (${result.provenance.modelUsed ?? 'model'})`
-      : 'Deterministic Rules';
+      : copy.sourceDeterministic;
 
   const handleCopy = async () => {
     const text = `${result.headline}\n${result.plainSummary}\n(${result.provenance.disclaimer})`;
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState('copied');
+    } catch (error) {
+      logClientWarn('Clipboard write permission denied or unavailable', error);
+      setCopyState('failed');
+    }
     window.setTimeout(() => {
-      setCopied(false);
+      setCopyState('idle');
     }, 2000);
   };
 
@@ -52,35 +58,69 @@ function ResultHeader({
         <div className="chip-row chip-row-spaced">
           <span className="badge badge-neutral">{copy.simplifiedBadge}</span>
           <span className="badge badge-neutral">{sourceLabel}</span>
-          {result.provenance.cached && <span className="badge badge-ok">Cached</span>}
+          {result.provenance.cached && <span className="badge badge-ok">{copy.cachedLabel}</span>}
         </div>
         <h3 ref={headingRef} tabIndex={-1} className="panel-title">
           {result.headline}
         </h3>
       </div>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() => {
-          void handleCopy();
-        }}
-      >
-        {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-        <span>{copied ? copy.copiedLabel : copy.copySummary}</span>
-      </button>
+      <div className="chip-row">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            void handleCopy();
+          }}
+        >
+          {copyState === 'copied' ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Copy size={16} aria-hidden="true" />
+          )}
+          <span>{resolveCopyLabel(copyState, copy)}</span>
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={onReset}>
+          {copy.clearAnalysisLabel}
+        </button>
+      </div>
     </div>
   );
 }
 
-function ResultDetails({
-  result,
-  copy,
+function TextListBox({
+  title,
+  items,
 }: {
-  readonly result: AlertAnalysisResponse;
-  readonly copy: UiCopy;
+  readonly title: string;
+  readonly items: readonly string[];
 }): ReactElement {
   return (
-    <>
+    <section className="impact-box">
+      <h4>{title}</h4>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function AlertResultPanel({ result, headingRef, onReset }: ResultPanelProps): ReactElement {
+  const { copy } = useLanguage();
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [result, headingRef]);
+
+  return (
+    <article className="result-card" aria-live="polite">
+      <ResultHeader result={result} headingRef={headingRef} onReset={onReset} />
+      <p>{result.plainSummary}</p>
+      <div className="chip-row">
+        <span className="badge badge-warn">{`${copy.scaleBadgeLabel}: ${result.severityCode}`}</span>
+        <span className="badge badge-neutral">{`${copy.kpBadgeLabel} ${result.kpEstimate.toFixed(1)}`}</span>
+        <span className="badge badge-neutral">{`${copy.auroraBadgeLabel} ~${result.auroraLatitudeDeg.toFixed(1)}°`}</span>
+      </div>
       <div className="impacts-grid">
         {result.systemImpacts.map((impact) => (
           <section key={impact.system} className="impact-box">
@@ -104,14 +144,7 @@ function ResultDetails({
         </ul>
       </div>
       <div className="impacts-grid">
-        <section className="impact-box">
-          <h4>{copy.factsHeading}</h4>
-          <ul>
-            {result.observedFacts.map((fact) => (
-              <li key={fact}>{fact}</li>
-            ))}
-          </ul>
-        </section>
+        <TextListBox title={copy.factsHeading} items={result.observedFacts} />
         <section className="impact-box">
           <h4>{copy.forecastHeading}</h4>
           <p>{result.forecastContext}</p>
@@ -123,29 +156,6 @@ function ResultDetails({
           </ul>
         </section>
       </div>
-    </>
-  );
-}
-
-/** Render the structured, non-alarmist analysis response with source provenance. */
-function AlertResultPanel({ result, headingRef }: AlertResultPanelProps): ReactElement {
-  const { copy } = useLanguage();
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [result, headingRef]);
-  return (
-    <article className="result-card" aria-live="polite">
-      <ResultHeader result={result} copy={copy} headingRef={headingRef} />
-      <p>{result.plainSummary}</p>
-      <div className="chip-row">
-        <span className="badge badge-warn">Scale: {result.severityCode}</span>
-        <span className="badge badge-neutral">Est. Kp {result.kpEstimate.toFixed(1)}</span>
-        <span className="badge badge-neutral">
-          Aurora boundary ~{result.auroraLatitudeDeg.toFixed(1)}°
-        </span>
-      </div>
-      <ResultDetails result={result} copy={copy} />
       <p className="field-hint">{result.provenance.disclaimer}</p>
     </article>
   );
@@ -154,31 +164,27 @@ function AlertResultPanel({ result, headingRef }: AlertResultPanelProps): ReactE
 /** Render idle, loading, error, or completed analysis state in the right workspace column. */
 export function AnalysisOutputPane({
   state,
-  analyseLabel,
-  analysingLabel,
   headingRef,
+  onReset,
 }: {
   readonly state: AlertAnalysisState;
-  readonly analyseLabel: string;
-  readonly analysingLabel: string;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
+  readonly onReset: () => void;
 }): ReactElement {
+  const { copy } = useLanguage();
   if (state.status === 'idle') {
     return (
       <div className="impact-box">
-        <h3>Ready to translate</h3>
-        <p className="field-hint">
-          Select any live NOAA bulletin or example and click <strong>{analyseLabel}</strong> to see
-          plain-language technology impacts.
-        </p>
+        <h3>{copy.readyTitle}</h3>
+        <p className="field-hint">{copy.readyHint}</p>
       </div>
     );
   }
   if (state.status === 'loading') {
     return (
-      <div className="impact-box" role="status">
-        <p>{analysingLabel}</p>
-      </div>
+      <p className="impact-box" role="status">
+        {copy.analysingLabel}
+      </p>
     );
   }
   if (state.status === 'error') {
@@ -188,5 +194,5 @@ export function AnalysisOutputPane({
       </div>
     );
   }
-  return <AlertResultPanel result={state.result} headingRef={headingRef} />;
+  return <AlertResultPanel result={state.result} headingRef={headingRef} onReset={onReset} />;
 }

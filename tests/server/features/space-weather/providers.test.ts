@@ -103,7 +103,16 @@ describe('SpaceWeather providers and service', () => {
     });
     const service = new SpaceWeatherService(new NoaaSwpcProvider());
     const snap = await service.getSnapshot();
-    expect(snap.solarWindSpeedKms).toBe(0);
-    expect(snap.latestKp).toBe(0);
+    expect(snap.solarWindSpeedKms).toBeNull();
+    expect(snap.bzGsmNt).toBeNull();
+    expect(snap.btNt).toBeNull();
+    expect(snap.latestKp).toBeNull();
+    expect(snap.latestFlareClass).toBe('Unavailable');
+    expect(snap.degradedFeeds).toEqual([
+      'solar-wind-speed',
+      'solar-wind-mag-field',
+      'goes-xray-flares',
+      'kp-index',
+    ]);
   });
 });

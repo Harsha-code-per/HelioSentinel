@@ -7,11 +7,18 @@ import type {
   AlertAnalysisRequest,
   GeminiExplanation,
 } from '../../shared/schemas/alert-analysis.js';
-import type { SpaceWeatherSnapshot } from '../../shared/schemas/space-weather.js';
+import type {
+  SpaceWeatherAlertItem,
+  SpaceWeatherSnapshot,
+} from '../../shared/schemas/space-weather.js';
 
 export interface SpaceWeatherProvider {
   readonly name: string;
   getSnapshot(): Promise<SpaceWeatherSnapshot>;
+}
+
+export interface AlertLookupPort {
+  getAlertById(alertId: string): Promise<SpaceWeatherAlertItem | undefined>;
 }
 
 export interface DeterministicContext {
@@ -19,6 +26,7 @@ export interface DeterministicContext {
   readonly kpEstimate: number;
   readonly auroraLatitudeDeg: number;
   readonly observedFacts: readonly string[];
+  readonly matchedAlert?: SpaceWeatherAlertItem;
 }
 
 export interface AiExplainerResult {

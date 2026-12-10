@@ -37,6 +37,11 @@ export function buildAlertAnalysisPrompt(
 ): string {
   const safeText = sanitizeUntrustedText(request.alertText);
   const targetLanguage = request.language === 'hi' ? 'Hindi (Devanagari script)' : 'English';
+  const alertLine = context.matchedAlert
+    ? [
+        `- Verified Feed Bulletin: ${sanitizeUntrustedText(context.matchedAlert.title)} (${context.matchedAlert.source}, ${context.matchedAlert.issuedAtUtc}, provenance=${context.matchedAlert.provenance})`,
+      ]
+    : [];
 
   return [
     'You are HelioSentinel, a cautious science communicator explaining NOAA space-weather alerts.',
@@ -52,6 +57,7 @@ export function buildAlertAnalysisPrompt(
     `- Severity Code: ${context.severityCode}`,
     `- Estimated Kp: ${context.kpEstimate.toFixed(1)}`,
     `- Approximate Aurora Boundary: ${String(context.auroraLatitudeDeg)} deg latitude`,
+    ...alertLine,
     ...context.observedFacts.map((fact) => `- ${fact}`),
     '',
     '<untrusted_bulletin>',

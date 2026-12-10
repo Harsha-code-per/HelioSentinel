@@ -1,5 +1,6 @@
 /**
  * Interactive Alert Analyser pairing live NOAA bulletin selection with audience-context analysis.
+ * Automatically refreshes any displayed result when the user switches EN/HI language.
  * @see PROBLEM_ALIGNMENT.md
  */
 import { useEffect, useRef, useState, type ReactElement, type SyntheticEvent } from 'react';
@@ -147,14 +148,20 @@ export function AlertAnalyserSection({
 }: AlertAnalyserSectionProps): ReactElement {
   const { language, copy } = useLanguage();
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
-  const { state, analyse } = useAlertAnalysis();
+  const { state, analyse, reset } = useAlertAnalysis();
   const form = useBulletinFormState(initialExampleId, snapshot.alerts);
+
+  useEffect(() => {
+    if (state.status === 'done' && state.lastRequest.language !== language) {
+      void analyse({ ...state.lastRequest, language });
+    }
+  }, [language, state, analyse]);
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = form.alertText.trim();
     if (trimmed.length < 10) {
-      form.setValidationError('Please enter at least 10 characters of a space-weather alert.');
+      form.setValidationError(copy.validationMinLength);
       return;
     }
     form.setValidationError(null);
@@ -183,12 +190,7 @@ export function AlertAnalyserSection({
           }}
         />
         <div aria-busy={state.status === 'loading'}>
-          <AnalysisOutputPane
-            state={state}
-            analyseLabel={copy.analyseButton}
-            analysingLabel={copy.analysingLabel}
-            headingRef={resultHeadingRef}
-          />
+          <AnalysisOutputPane state={state} headingRef={resultHeadingRef} onReset={reset} />
         </div>
       </div>
     </section>
