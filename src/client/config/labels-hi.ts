@@ -10,7 +10,6 @@ export const HI_COPY: UiCopy = {
   brandTagline: 'NOAA अंतरिक्ष मौसम → सरल हिंदी में',
   navOverview: 'परिचय',
   navObservatory: 'वेधशाला डैशबोर्ड',
-  heroEyebrow: 'सौर वेधशाला और अलर्ट अनुवादक',
   heroTitleLine1: 'सूर्य को समझें।',
   heroTitleLine2: 'तकनीक को सुरक्षित रखें।',
   heroSummary:

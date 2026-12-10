@@ -41,7 +41,7 @@ export function App(): ReactElement {
     <LanguageContext.Provider value={{ language, setLanguage, copy }}>
       <SiteHeader route={route} onNavigate={navigate} />
       {route === 'landing' ? (
-        <LandingPage onNavigate={navigate} weatherState={weather.state} />
+        <LandingPage onNavigate={navigate} />
       ) : (
         <Suspense fallback={<WorkspaceLoader />}>
           <ObservatoryWorkspace

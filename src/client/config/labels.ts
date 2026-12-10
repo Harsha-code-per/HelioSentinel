@@ -15,7 +15,6 @@ export interface UiCopy {
   readonly brandTagline: string;
   readonly navOverview: string;
   readonly navObservatory: string;
-  readonly heroEyebrow: string;
   readonly heroTitleLine1: string;
   readonly heroTitleLine2: string;
   readonly heroSummary: string;
@@ -65,7 +64,6 @@ const EN_COPY: UiCopy = {
   brandTagline: 'NOAA Space Weather → Plain Language',
   navOverview: 'Overview',
   navObservatory: 'Observatory',
-  heroEyebrow: 'Solar Observatory & Alert Translator',
   heroTitleLine1: 'Read the Sun.',
   heroTitleLine2: 'Protect what matters.',
   heroSummary:
