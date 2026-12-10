@@ -12,7 +12,7 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   ALLOWED_ORIGINS: z.string().default(''),
   GEMINI_API_KEY: z.string().trim().optional().default(''),
-  GEMINI_MODELS: z.string().default('gemini-2.5-flash-lite,gemini-2.5-flash'),
+  GEMINI_MODELS: z.string().default('gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash'),
   SPACE_WEATHER_MODE: z.enum(['live', 'fixture']).default('live'),
 });
 
@@ -39,7 +39,7 @@ export function loadServerEnv(raw: NodeJS.ProcessEnv = process.env): ServerEnv {
     nodeEnv: parsed.NODE_ENV,
     allowedOrigins,
     geminiApiKey: parsed.GEMINI_API_KEY,
-    geminiModels: geminiModels.length > 0 ? geminiModels : ['gemini-2.5-flash-lite'],
+    geminiModels: geminiModels.length > 0 ? geminiModels : ['gemini-3.5-flash-lite'],
     spaceWeatherMode: parsed.SPACE_WEATHER_MODE,
   };
 }

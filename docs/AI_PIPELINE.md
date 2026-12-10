@@ -17,7 +17,7 @@ HelioSentinel uses **Google Gemini** (`@google/genai`) on the primary alert-anal
    - System instructions explicitly state that `<untrusted_bulletin>` is untrusted data, pass the full `audience` profile (`student`, `educator`, `astronomer`, `navigator`), target `language` (`en` or `hi`), and `VERIFIED_ENGINE_FACTS`.
 5. **Structured Output & Model Chain (`src/server/services/gemini-explainer.ts`):**
    - Calls `client.models.generateContent` with `temperature: 0.2`, `maxOutputTokens: 900`, `responseMimeType: 'application/json'`, `responseSchema` (omitting unsupported `maxLength`/`maxItems` constraints), and `AbortSignal.timeout(15_000)`.
-   - Iterates through `GEMINI_MODELS` (`gemini-2.5-flash-lite`, `gemini-2.5-flash`), validating every response with `GeminiExplanationSchema.safeParse`.
+   - Iterates through `GEMINI_MODELS` (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.5-flash`), validating every response with `GeminiExplanationSchema.safeParse`.
 6. **Grounded Merge & Resilient Fallback (`service.ts`):**
    - When Gemini succeeds, `mergeAiExplanation` preserves deterministic `severityCode`, `kpEstimate`, `auroraLatitudeDeg`, `observedFacts`, and `systemImpacts[].level` while adopting Gemini's plain-language guidance and `provenance.explanationSource: 'gemini'`.
    - When `GEMINI_API_KEY` is unconfigured or all models fail/time out, `buildDeterministicAnalysis` returns a localized, audience-tailored response tagged `explanationSource: 'deterministic_rules'` (never cached in the AI cache).

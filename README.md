@@ -2,6 +2,8 @@
 
 Turn complex NOAA space-weather bulletins into calm, plain-language alerts about possible effects on everyday technology—without exaggeration.
 
+**Live App (Cloud Run):** https://heliosentinel-877236033964.asia-south1.run.app
+
 **Stack:** TypeScript · React 19 · Vite · Hono · Zod (`jitless`) · Google Gemini (`@google/genai`) · Vitest · Playwright + Axe · Docker · Google Cloud Run
 
 ---
@@ -101,11 +103,11 @@ flowchart LR
 
 ## Google Services Used
 
-| Service                             | Purpose                                                                                                   | Implementation                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **Google Gemini (`@google/genai`)** | Structured plain-language alert translation & localization (`gemini-2.5-flash-lite` → `gemini-2.5-flash`) | `src/server/services/gemini-explainer.ts` |
-| **Google Cloud Run**                | Scale-to-zero single-container hosting (`min-instances 0`, `max-instances 1`, `512Mi`)                    | `Dockerfile`, `.gcloudignore`             |
-| **Google Secret Manager**           | Injects `GEMINI_API_KEY` at runtime without storing secrets in code or image                              | Cloud Run `--set-secrets`                 |
+| Service                             | Purpose                                                                                                                             | Implementation                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Google Gemini (`@google/genai`)** | Structured plain-language alert translation & localization (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash`) | `src/server/services/gemini-explainer.ts` |
+| **Google Cloud Run**                | Scale-to-zero single-container hosting (`min-instances 0`, `max-instances 1`, `512Mi`)                                              | `Dockerfile`, `.gcloudignore`             |
+| **Google Secret Manager**           | Injects `GEMINI_API_KEY` at runtime without storing secrets in code or image                                                        | Cloud Run `--set-secrets`                 |
 
 ---
 
@@ -151,14 +153,14 @@ npm run dev:server     # starts API on http://127.0.0.1:8080
 npm run dev            # starts Vite dev server on http://127.0.0.1:5173
 ```
 
-| Variable             | Default                                  | Purpose                                                   |
-| -------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `PORT`               | `8080`                                   | HTTP server listen port                                   |
-| `NODE_ENV`           | `development`                            | Runtime mode (`development` \| `production` \| `test`)    |
-| `ALLOWED_ORIGINS`    | `""`                                     | Optional comma-separated extra allowed CORS/Origin values |
-| `GEMINI_API_KEY`     | `""`                                     | Google Gemini API key (empty enables rule-based fallback) |
-| `GEMINI_MODELS`      | `gemini-2.5-flash-lite,gemini-2.5-flash` | Model cascade order                                       |
-| `SPACE_WEATHER_MODE` | `live`                                   | Telemetry provider mode (`live` \| `fixture`)             |
+| Variable             | Default                                                        | Purpose                                                   |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
+| `PORT`               | `8080`                                                         | HTTP server listen port                                   |
+| `NODE_ENV`           | `development`                                                  | Runtime mode (`development` \| `production` \| `test`)    |
+| `ALLOWED_ORIGINS`    | `""`                                                           | Optional comma-separated extra allowed CORS/Origin values |
+| `GEMINI_API_KEY`     | `""`                                                           | Google Gemini API key (empty enables rule-based fallback) |
+| `GEMINI_MODELS`      | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash` | Model cascade order                                       |
+| `SPACE_WEATHER_MODE` | `live`                                                         | Telemetry provider mode (`live` \| `fixture`)             |
 
 | Check Command        | Scope                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------- |
